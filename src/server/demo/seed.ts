@@ -108,10 +108,13 @@ function buildRun(match: Match, now: number): AgentRun {
   };
 }
 
+/** Id of the one notification each seeded match starts with. */
+export const seedNoteId = (matchId: string) => `seed-note-${matchId}`;
+
 function buildNotification(match: Match, now: number): Notification {
   const pct = Math.round(match.score.total * 100);
   return {
-    id: `note-${match.id}`,
+    id: seedNoteId(match.id),
     reportId: match.lostId,
     message: `A found item matches your report (${pct.toString()}% confidence). Answer the ownership questions to unlock the handover.`,
     createdAt: new Date(now).toISOString(),

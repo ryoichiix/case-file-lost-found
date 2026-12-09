@@ -1,11 +1,12 @@
 import type { CaseStatus, Report } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
 import { SEED_PAIRS, SEED_REPORTS } from "./data";
-import { seedRepository } from "./seed";
+import { seedNoteId, seedRepository } from "./seed";
 
 const DEMO_MAX_AGE_MS = 2 * 86_400_000;
 const SEED_IDS: ReadonlySet<string> = new Set(SEED_REPORTS.map((s) => s.id));
 const SEED_MATCH_IDS: ReadonlySet<string> = new Set(SEED_PAIRS.map((p) => p.matchId));
+const SEED_NOTE_IDS: ReadonlySet<string> = new Set(SEED_PAIRS.map((p) => seedNoteId(p.matchId)));
 
 /** A visitor walking through a demo case is never interrupted: reset only after a quiet period. */
 const DEMO_IDLE_MS = 30 * 60_000;
@@ -46,7 +47,7 @@ export async function restoreDemo(repo: Repository, now: number = Date.now()): P
   for (const m of stale) await repo.deleteMatch(m.id);
   for (const id of SEED_IDS) {
     for (const n of await repo.notificationsForReport(id)) {
-      if (!n.id.startsWith("note-match-")) await repo.deleteNotification(n.id);
+      if (!SEED_NOTE_IDS.has(n.id)) await repo.deleteNotification(n.id);
     }
   }
   await seedRepository(repo, now);

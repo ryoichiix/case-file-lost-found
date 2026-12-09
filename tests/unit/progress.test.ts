@@ -19,6 +19,10 @@ describe("progress stream contract", () => {
     expect(isProgressEvent({ type: 3 })).toBe(false);
     expect(isProgressEvent(null)).toBe(false);
     expect(isProgressEvent("done")).toBe(false);
+    expect(isProgressEvent({ type: "step" })).toBe(false);
+    expect(isProgressEvent({ type: "step", step: { step: "1" } })).toBe(false);
+    expect(isProgressEvent({ type: "saved", reportId: "case-l-1" })).toBe(false);
+    expect(isProgressEvent({ type: "toString" })).toBe(false);
   });
 
   it("walks a successful report from upload to filed", () => {

@@ -1,4 +1,4 @@
-import { stringField } from "@/lib/guards";
+import { isRecord, stringField } from "@/lib/guards";
 import type { AgentRun, TraceStep } from "@/lib/types";
 
 /**
@@ -12,12 +12,33 @@ export type ProgressEvent =
   | { type: "done"; reportId: string; summary: string; planner: AgentRun["planner"] }
   | { type: "error"; message: string };
 
-const EVENT_TYPES: ReadonlySet<string> = new Set(["stage", "saved", "step", "done", "error"]);
+/** String fields each event type must carry. */
+const REQUIRED_FIELDS: Readonly<Record<ProgressEvent["type"], readonly string[]>> = {
+  stage: ["stage", "message"],
+  saved: ["reportId", "intake", "accessKey"],
+  step: [],
+  done: ["reportId", "summary", "planner"],
+  error: ["message"],
+};
+
+function isTraceStep(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.step === "number" &&
+    ["tool", "input", "output", "at"].every((key) => stringField(value, key) !== null)
+  );
+}
+
+function isEventType(type: string | null): type is ProgressEvent["type"] {
+  return type !== null && Object.hasOwn(REQUIRED_FIELDS, type);
+}
 
 /** Runtime guard for one parsed stream line (the network is untrusted input). */
 export function isProgressEvent(value: unknown): value is ProgressEvent {
   const type = stringField(value, "type");
-  return type !== null && EVENT_TYPES.has(type);
+  if (!isEventType(type)) return false;
+  if (type === "step") return isRecord(value) && isTraceStep(value.step);
+  return REQUIRED_FIELDS[type].every((key) => stringField(value, key) !== null);
 }
 
 export type Phase = "idle" | "intake" | "investigate" | "done" | "error";

@@ -51,7 +51,7 @@ describe("restoreDemo", () => {
     if (!wallet) throw new Error("seed missing");
     await repo.saveMatch({ ...wallet, id: "match-visitor", status: "returned" });
     await repo.addNotification({
-      id: "note-visitor",
+      id: "note-match-wallet-verified-case-l-wallet",
       reportId: "case-l-wallet",
       message: "x",
       createdAt: "2026-01-01T00:00:00Z",
@@ -62,6 +62,6 @@ describe("restoreDemo", () => {
     expect(await repo.getMatch("match-visitor")).toBeNull();
     expect((await repo.getMatch("match-wallet"))?.status).toBe("verifying");
     const notes = await repo.notificationsForReport("case-l-wallet");
-    expect(notes.map((n) => n.id)).toEqual(["note-match-wallet"]);
+    expect(notes.map((n) => n.id)).toEqual(["seed-note-match-wallet"]);
   });
 });
