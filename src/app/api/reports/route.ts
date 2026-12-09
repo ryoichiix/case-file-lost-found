@@ -5,6 +5,9 @@ import { getRepository } from "@/server/repo";
 import { processUpload, type ProcessedImage } from "@/server/services/images";
 import { fileReport, type ProgressEvent } from "@/server/services/reports";
 
+/** Agent runs make several model calls; allow up to a minute on serverless hosts. */
+export const maxDuration = 60;
+
 const FIELDS = [
   "kind",
   "title",

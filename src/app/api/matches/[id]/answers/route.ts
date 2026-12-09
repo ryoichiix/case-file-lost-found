@@ -5,6 +5,9 @@ import { getRepository } from "@/server/repo";
 import { submitAnswers } from "@/server/services/matches";
 import { toPublicMatch } from "@/server/services/views";
 
+/** Agent runs make several model calls; allow up to a minute on serverless hosts. */
+export const maxDuration = 60;
+
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!answerLimiter.check(clientKey(request))) return tooManyRequests();
   const id = idSchema.safeParse((await ctx.params).id);
