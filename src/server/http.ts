@@ -22,10 +22,12 @@ export function clientKey(request: Request): string {
   return key === undefined || key === "" ? "anonymous" : key;
 }
 
+/** JSON error response that is never cached. */
 export function jsonError(status: number, error: string): NextResponse {
   return NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** 429 response with Retry-After for rate-limited clients. */
 export function tooManyRequests(): NextResponse {
   const res = jsonError(429, "Too many requests. Please wait a minute and try again.");
   res.headers.set("Retry-After", "60");

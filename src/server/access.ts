@@ -9,6 +9,7 @@ export function newAccessKey(): string {
   return randomBytes(24).toString("base64url");
 }
 
+/** SHA-256 hex digest of a key; only digests are ever stored. */
 export function hashKey(key: string): string {
   return createHash("sha256").update(key).digest("hex");
 }

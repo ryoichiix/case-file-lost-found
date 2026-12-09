@@ -1,3 +1,4 @@
+import { stringField } from "@/lib/guards";
 import type { AgentRun, TraceStep } from "@/lib/types";
 
 /**
@@ -15,8 +16,8 @@ const EVENT_TYPES: ReadonlySet<string> = new Set(["stage", "saved", "step", "don
 
 /** Runtime guard for one parsed stream line (the network is untrusted input). */
 export function isProgressEvent(value: unknown): value is ProgressEvent {
-  if (typeof value !== "object" || value === null || !("type" in value)) return false;
-  return typeof value.type === "string" && EVENT_TYPES.has(value.type);
+  const type = stringField(value, "type");
+  return type !== null && EVENT_TYPES.has(type);
 }
 
 export type Phase = "idle" | "intake" | "investigate" | "done" | "error";

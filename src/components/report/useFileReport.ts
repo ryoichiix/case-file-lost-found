@@ -1,14 +1,14 @@
 "use client";
 
 import { useReducer } from "react";
+import { stringField } from "@/lib/guards";
 import { readNdjson } from "@/lib/ndjson";
 import { initialProgress, isProgressEvent, progressReducer } from "@/lib/progress";
 import { rememberCaseKey } from "@/components/shared/participantKeys";
 
 async function errorOf(res: Response): Promise<string> {
   const body: unknown = await res.json().catch(() => null);
-  const error = typeof body === "object" && body !== null && "error" in body ? body.error : null;
-  return typeof error === "string" ? error : "The report could not be filed.";
+  return stringField(body, "error") ?? "The report could not be filed.";
 }
 
 /** Submits the report form and follows the server's live progress stream. */

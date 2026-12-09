@@ -28,6 +28,7 @@ export function cosineSimilarity(a: readonly number[], b: readonly number[]): nu
   return clamp01(dot / (Math.sqrt(normA) * Math.sqrt(normB)));
 }
 
+/** Lower-cased content words longer than two characters. */
 export function tokenize(text: string): Set<string> {
   return new Set(
     text
@@ -89,6 +90,7 @@ export function locationProximity(placeA: string, placeB: string): number {
   return clamp01(1 - haversineKm(a, b) / DISTANCE_HORIZON_KM);
 }
 
+/** Distance between two known places in kilometres, or null for an unknown place. */
 export function distanceKm(placeA: string, placeB: string): number | null {
   const a = getPlace(placeA);
   const b = getPlace(placeB);

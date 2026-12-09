@@ -1,20 +1,21 @@
 import { tokenize } from "@/lib/matching/signals";
 import type { ItemCategory, PublicAttributes } from "@/lib/types";
 
-const CATEGORY_WORDS: Record<Exclude<ItemCategory, "other">, readonly string[]> = {
-  phone: ["phone", "iphone", "galaxy", "mobile", "smartphone", "pixel"],
-  wallet: ["wallet", "purse", "billfold", "bifold"],
-  bag: ["bag", "backpack", "rucksack", "handbag", "tote", "satchel"],
-  keys: ["key", "keys", "keychain", "keyring"],
-  headphones: ["earbuds", "headphones", "airpods", "earphones", "headset", "buds"],
-  laptop: ["laptop", "macbook", "notebook", "chromebook"],
-  watch: ["watch", "wristwatch", "smartwatch"],
-  jewellery: ["ring", "necklace", "bracelet", "earring", "chain", "pendant", "bangle"],
-  "id-card": ["card", "aadhaar", "passport", "licence", "license", "badge"],
-  bottle: ["bottle", "flask", "tumbler"],
-  umbrella: ["umbrella"],
-  clothing: ["jacket", "hoodie", "scarf", "cap", "hat", "sweater", "coat", "shirt"],
-};
+/** Keywords that identify each category, checked in order. */
+const CATEGORY_WORDS: readonly (readonly [ItemCategory, readonly string[]])[] = [
+  ["phone", ["phone", "iphone", "galaxy", "mobile", "smartphone", "pixel"]],
+  ["wallet", ["wallet", "purse", "billfold", "bifold"]],
+  ["bag", ["bag", "backpack", "rucksack", "handbag", "tote", "satchel"]],
+  ["keys", ["key", "keys", "keychain", "keyring"]],
+  ["headphones", ["earbuds", "headphones", "airpods", "earphones", "headset", "buds"]],
+  ["laptop", ["laptop", "macbook", "notebook", "chromebook"]],
+  ["watch", ["watch", "wristwatch", "smartwatch"]],
+  ["jewellery", ["ring", "necklace", "bracelet", "earring", "chain", "pendant", "bangle"]],
+  ["id-card", ["card", "aadhaar", "passport", "licence", "license", "badge"]],
+  ["bottle", ["bottle", "flask", "tumbler"]],
+  ["umbrella", ["umbrella"]],
+  ["clothing", ["jacket", "hoodie", "scarf", "cap", "hat", "sweater", "coat", "shirt"]],
+];
 
 const COLOURS = [
   "black",
@@ -63,10 +64,8 @@ const BRANDS = [
 ];
 
 function detectCategory(words: Set<string>): ItemCategory {
-  for (const [category, keys] of Object.entries(CATEGORY_WORDS)) {
-    if (keys.some((k) => words.has(k))) return category as ItemCategory;
-  }
-  return "other";
+  const match = CATEGORY_WORDS.find(([, keys]) => keys.some((k) => words.has(k)));
+  return match?.[0] ?? "other";
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserValue } from "@/components/shared/useBrowserValue";
+import { isContacts, parseJson } from "@/lib/guards";
 import type { Contacts } from "@/lib/types";
 
 const key = (matchId: string) => `case-file:contacts:${matchId}`;
@@ -10,13 +11,10 @@ export function rememberContacts(matchId: string, contacts: Contacts): void {
   sessionStorage.setItem(key(matchId), JSON.stringify(contacts));
 }
 
+/** Contacts saved in this session, validated because web storage is user-editable. */
 function parseContacts(raw: string | null): Contacts | null {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as Contacts;
-  } catch {
-    return null;
-  }
+  const value = parseJson(raw);
+  return isContacts(value) ? value : null;
 }
 
 /**

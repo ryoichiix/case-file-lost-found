@@ -36,6 +36,7 @@ export function sniffImageType(data: Uint8Array): AllowedImageType | null {
 
 export type UploadCheck = { ok: true; type: AllowedImageType } | { ok: false; error: string };
 
+/** Validate an upload's size and real type before any processing. */
 export function checkUpload(bytes: Uint8Array): UploadCheck {
   if (bytes.length === 0) return { ok: false, error: "The photo is empty." };
   if (bytes.length > MAX_UPLOAD_BYTES) return { ok: false, error: "The photo must be under 4 MB." };

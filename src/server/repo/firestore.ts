@@ -1,4 +1,4 @@
-import { Firestore } from "@google-cloud/firestore";
+import { Firestore, type FirestoreDataConverter } from "@google-cloud/firestore";
 import type { AgentRun, ItemCategory, Match, Notification, Report, ReportKind } from "@/lib/types";
 import { federatedAuthClient } from "./gcp-auth";
 import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
@@ -7,6 +7,17 @@ import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from
 function collectionPrefix(): string {
   const prefix = process.env.FIRESTORE_COLLECTION_PREFIX ?? "";
   return /^[a-z_]{0,20}$/.test(prefix) ? prefix : "";
+}
+
+/**
+ * Documents are written only by this repository, using the same TypeScript types they
+ * are read back with, so this converter is the single place stored data becomes typed.
+ */
+function converter<T extends object>(): FirestoreDataConverter<T> {
+  return {
+    toFirestore: (value) => value,
+    fromFirestore: (snapshot) => snapshot.data() as T,
+  };
 }
 
 function createFirestore(): Firestore {
@@ -27,18 +38,24 @@ export class FirestoreRepository implements Repository {
   readonly backend = "firestore" as const;
   private readonly db = createFirestore();
 
-  /** Collections are namespaced per environment, so previews never touch production data. */
-  private col(name: string) {
-    return this.db.collection(`${collectionPrefix()}${name}`);
+  /**
+   * A typed, environment-namespaced collection (previews never touch production data).
+   * Every read goes through the converter, so the app never handles untyped documents.
+   */
+  private col<T extends object>(name: string) {
+    return this.db.collection(`${collectionPrefix()}${name}`).withConverter(converter<T>());
   }
 
-  private async newest<T>(collection: string): Promise<T[]> {
-    const snap = await this.col(collection).orderBy("createdAt", "desc").limit(BOARD_LIMIT).get();
-    return snap.docs.map((d) => d.data() as T);
+  private async newest<T extends object>(collection: string): Promise<T[]> {
+    const snap = await this.col<T>(collection)
+      .orderBy("createdAt", "desc")
+      .limit(BOARD_LIMIT)
+      .get();
+    return snap.docs.map((d) => d.data());
   }
-  private async one<T>(collection: string, id: string): Promise<T | null> {
-    const doc = await this.col(collection).doc(id).get();
-    return doc.exists ? (doc.data() as T) : null;
+  private async one<T extends object>(collection: string, id: string): Promise<T | null> {
+    const doc = await this.col<T>(collection).doc(id).get();
+    return doc.data() ?? null;
   }
   private async put(collection: string, id: string, value: object): Promise<void> {
     await this.col(collection).doc(id).set(value);
@@ -51,10 +68,8 @@ export class FirestoreRepository implements Repository {
     field: string,
     value: string,
   ): Promise<T[]> {
-    const snap = await this.col(collection).where(field, "==", value).get();
-    return snap.docs
-      .map((d) => d.data() as T)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const snap = await this.col<T>(collection).where(field, "==", value).get();
+    return snap.docs.map((d) => d.data()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   listReports = () => this.newest<Report>("reports");
@@ -63,11 +78,11 @@ export class FirestoreRepository implements Repository {
 
   /** Equality filters only, served by Firestore's automatic single-field indexes. */
   async openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]> {
-    const snap = await this.col("reports")
+    const snap = await this.col<Report>("reports")
       .where("kind", "==", kind)
       .where("attributes.category", "==", category)
       .get();
-    return snap.docs.map((d) => d.data() as Report).filter((r) => r.status !== "returned");
+    return snap.docs.map((d) => d.data()).filter((r) => r.status !== "returned");
   }
 
   listMatches = () => this.newest<Match>("matches");
@@ -86,8 +101,8 @@ export class FirestoreRepository implements Repository {
   /** Read-check-write in one transaction, so concurrent requests cannot overwrite each other. */
   updateMatch = (id: string, change: MatchChange) =>
     this.db.runTransaction(async (tx) => {
-      const ref = this.col("matches").doc(id);
-      const current = (await tx.get(ref)).data() as Match | undefined;
+      const ref = this.col<Match>("matches").doc(id);
+      const current = (await tx.get(ref)).data();
       const next = current ? change(current) : null;
       if (next) tx.set(ref, next);
       return next;

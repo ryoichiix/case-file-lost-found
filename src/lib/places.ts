@@ -73,6 +73,7 @@ export const PLACES: readonly Place[] = [
 
 export const PLACE_IDS = PLACES.map((p) => p.id) as [string, ...string[]];
 
+/** Look up a named place by id. */
 export function getPlace(id: string): Place | undefined {
   return PLACES.find((p) => p.id === id);
 }

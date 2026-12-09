@@ -16,10 +16,12 @@ function store(name: string, value: string): void {
   }
 }
 
+/** Store the case key returned when this browser filed a report. */
 export function rememberCaseKey(reportId: string, key: string): void {
   store(caseKey(reportId), key);
 }
 
+/** Store the claim key returned when this browser passed verification. */
 export function rememberClaimKey(matchId: string, key: string): void {
   store(claimKey(matchId), key);
 }

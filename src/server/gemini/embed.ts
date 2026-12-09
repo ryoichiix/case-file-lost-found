@@ -52,6 +52,7 @@ export async function embedTexts(texts: readonly string[]): Promise<(number[] | 
   return keys.map((k) => cache.get(k) ?? null);
 }
 
+/** Embed a single text (see embedTexts). */
 export async function embedText(text: string): Promise<number[] | null> {
   const [values] = await embedTexts([text]);
   return values ?? null;

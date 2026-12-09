@@ -25,6 +25,7 @@ export function canAdvance(from: CaseStatus, to: CaseStatus): boolean {
   return STATUS_ORDER.indexOf(to) > STATUS_ORDER.indexOf(from);
 }
 
+/** Record a forward status change on a report's timeline; backward moves are ignored. */
 export function advance(report: Report, to: CaseStatus, note: string, at: string): Report {
   if (!canAdvance(report.status, to)) return report;
   const event: CaseEvent = { at, status: to, note };

@@ -38,6 +38,7 @@ const STOPWORDS = new Set([
   "small",
 ]);
 
+/** True if the text tries to instruct the grader rather than answer the question. */
 export function looksLikeInjection(text: string): boolean {
   return INJECTION_PATTERNS.some((p) => p.test(text));
 }
@@ -85,6 +86,7 @@ export interface RuleCheck {
   reason: string | null;
 }
 
+/** Deterministic checks that run before (and can veto) the model's verdict. */
 export function ruleCheck(hiddenDetails: string, answers: readonly string[]): RuleCheck {
   const joined = answers.join(" ");
   if (answers.every((a) => a.trim().length < 2)) {

@@ -34,6 +34,7 @@ function EvidenceString({ score, status }: { score: number; status: string }) {
   );
 }
 
+/** The case board: linked lost/found pairs joined by evidence strings, then open cases. */
 export function CaseBoard({ board }: { board: BoardView }) {
   const byId = new Map(board.reports.map((r) => [r.id, r]));
   const linked = new Set(board.links.flatMap((l) => [l.lostId, l.foundId]));

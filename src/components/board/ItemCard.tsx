@@ -4,6 +4,7 @@ import { formatWhen, placeName } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/recovery";
 import type { PublicReport } from "@/lib/types";
 
+/** Colour-coded "lost" or "found" label. */
 export function KindBadge({ kind }: { kind: PublicReport["kind"] }) {
   return (
     <span

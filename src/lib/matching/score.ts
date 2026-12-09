@@ -24,6 +24,7 @@ type Scorable = Pick<
   "attributes" | "description" | "title" | "occurredAt" | "placeId" | "embedding"
 >;
 
+/** One text describing a report for embedding and lexical comparison. */
 export function describeForMatching(
   r: Pick<Report, "attributes" | "title" | "description">,
 ): string {

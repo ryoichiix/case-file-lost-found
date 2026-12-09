@@ -67,6 +67,7 @@ export function StatusTimeline({
   );
 }
 
+/** Notifications for one case, newest first, announced politely to screen readers. */
 export function NotificationList({ items }: { items: Notification[] }) {
   if (items.length === 0) return <p className="text-sm text-muted">No notifications yet.</p>;
   return (

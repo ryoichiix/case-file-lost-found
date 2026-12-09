@@ -26,6 +26,7 @@ export const log = {
   },
 };
 
+/** Message of an unknown thrown value, safe to log. */
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }

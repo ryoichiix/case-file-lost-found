@@ -63,6 +63,7 @@ async function ensureEmbeddings(repo: Repository, reports: Report[]): Promise<Re
   return reports.map((r) => filled.get(r.id) ?? r);
 }
 
+/** Tool: rank open reports of the opposite kind and return the explainable scores. */
 export async function searchCandidates(ctx: ToolContext): Promise<string> {
   // Category-mismatched candidates are capped below the threshold by the scorer, so only
   // same-category open reports can ever qualify. Querying them directly keeps old cases
