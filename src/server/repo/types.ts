@@ -2,6 +2,7 @@ import type { AgentRun, Match, Notification, Report } from "@/lib/types";
 
 /** Persistence boundary. Firestore in production, in-memory for tests and local runs. */
 export interface Repository {
+  readonly backend: "firestore" | "memory";
   listReports(): Promise<Report[]>;
   getReport(id: string): Promise<Report | null>;
   saveReport(report: Report): Promise<void>;

@@ -5,6 +5,7 @@ const byNewest = <T extends { createdAt: string }>(a: T, b: T) =>
   b.createdAt.localeCompare(a.createdAt);
 
 export class MemoryRepository implements Repository {
+  readonly backend = "memory" as const;
   private readonly reports = new Map<string, Report>();
   private readonly matches = new Map<string, Match>();
   private readonly runs = new Map<string, AgentRun>();

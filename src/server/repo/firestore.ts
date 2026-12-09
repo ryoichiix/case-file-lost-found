@@ -1,13 +1,24 @@
 import { Firestore } from "@google-cloud/firestore";
 import type { AgentRun, Match, Notification, Report } from "@/lib/types";
+import { federatedAuthClient } from "./gcp-auth";
 import type { Repository, StoredImage } from "./types";
 
+function createFirestore(): Firestore {
+  const authClient = federatedAuthClient();
+  return new Firestore({
+    projectId: process.env.GCP_PROJECT_ID,
+    ignoreUndefinedProperties: true,
+    ...(authClient ? { authClient } : {}),
+  });
+}
+
 /**
- * Firestore-backed repository. Authenticates with Application Default Credentials
- * (the Cloud Run service account); no key file is involved.
+ * Firestore-backed repository. On Cloud Run it uses Application Default Credentials;
+ * elsewhere it uses keyless Workload Identity Federation. No key file is involved.
  */
 export class FirestoreRepository implements Repository {
-  private readonly db = new Firestore({ ignoreUndefinedProperties: true });
+  readonly backend = "firestore" as const;
+  private readonly db = createFirestore();
 
   private async all<T>(collection: string): Promise<T[]> {
     const snap = await this.db.collection(collection).orderBy("createdAt", "desc").limit(200).get();
