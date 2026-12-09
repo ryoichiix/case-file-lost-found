@@ -49,8 +49,9 @@ export function StatusTimeline({
   return (
     <ol className="space-y-3">
       {STATUS_ORDER.map((s, i) => {
-        const event = events.find((e) => e.status === s);
         const done = i <= reached;
+        // Latest event per stage; a reopened case shows only the stages it has reached now.
+        const event = done ? events.findLast((e) => e.status === s) : undefined;
         return (
           <li key={s} className="flex gap-3" aria-current={s === status ? "step" : undefined}>
             <span
