@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { RateLimiter } from "@/lib/rate-limit";
 import { MINUTE_MS } from "@/lib/time";
+import { idSchema } from "@/lib/validation";
 import { getRepository, StorageUnavailableError } from "@/server/repo";
 import type { Repository } from "@/server/repo/types";
 
@@ -23,9 +24,28 @@ export function clientKey(request: Request): string {
   return key === undefined || key === "" ? "anonymous" : key;
 }
 
+/** API responses carry per-visitor state and must never be cached. */
+export const NO_STORE = { "Cache-Control": "no-store" } as const;
+
+/** Route context of a dynamic `[id]` segment. */
+export interface IdContext {
+  params: Promise<{ id: string }>;
+}
+
+/** The validated `[id]` route parameter, or null when it is malformed. */
+export async function parseIdParam(ctx: IdContext): Promise<string | null> {
+  const parsed = idSchema.safeParse((await ctx.params).id);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Successful JSON response that is never cached. */
+export function jsonOk(body: unknown): NextResponse {
+  return NextResponse.json(body, { headers: NO_STORE });
+}
+
 /** JSON error response that is never cached. */
 export function jsonError(status: number, error: string): NextResponse {
-  return NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ error }, { status, headers: NO_STORE });
 }
 
 /** 429 response with Retry-After for rate-limited clients. */

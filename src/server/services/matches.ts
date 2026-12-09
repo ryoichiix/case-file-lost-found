@@ -169,7 +169,7 @@ export async function confirmReturn(
   const match = await repo.getMatch(matchId);
   if (!match) return fail(404, "Match not found.");
   if (!(await isParticipant(repo, match, keys))) {
-    return fail(403, "Only the owner or the finder can confirm the return.");
+    return fail(403, "Only the owner, the finder or the verified claimant can confirm.");
   }
   const updated = await repo.updateMatch(matchId, markReturned);
   if (!updated) {

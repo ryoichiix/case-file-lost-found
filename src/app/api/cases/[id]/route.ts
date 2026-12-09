@@ -1,14 +1,12 @@
-import { NextResponse } from "next/server";
-import { idSchema } from "@/lib/validation";
-import { jsonError, withRepository } from "@/server/http";
+import { jsonError, jsonOk, parseIdParam, withRepository, type IdContext } from "@/server/http";
 import { getCaseView } from "@/server/services/cases";
 
-export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
-  const parsed = idSchema.safeParse((await ctx.params).id);
-  if (!parsed.success) return jsonError(400, "Invalid id.");
+/** Everything the case-file page shows for one report, with secrets removed. */
+export async function GET(_request: Request, ctx: IdContext) {
+  const id = await parseIdParam(ctx);
+  if (!id) return jsonError(400, "Invalid id.");
   return withRepository(async (repo) => {
-    const view = await getCaseView(repo, parsed.data);
-    if (!view) return jsonError(404, "Case not found.");
-    return NextResponse.json(view, { headers: { "Cache-Control": "no-store" } });
+    const view = await getCaseView(repo, id);
+    return view ? jsonOk(view) : jsonError(404, "Case not found.");
   });
 }

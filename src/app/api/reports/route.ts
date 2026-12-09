@@ -3,6 +3,7 @@ import { reportInputSchema, type ReportInput } from "@/lib/validation";
 import {
   clientKey,
   jsonError,
+  NO_STORE,
   reportLimiter,
   tooManyRequests,
   withRepository,
@@ -16,15 +17,8 @@ import { fileReport } from "@/server/services/reports";
 /** Agent runs make several model calls; allow up to a minute on serverless hosts. */
 export const maxDuration = 60;
 
-const FIELDS = [
-  "kind",
-  "title",
-  "description",
-  "placeId",
-  "occurredAt",
-  "hiddenDetails",
-  "contact",
-];
+/** Form fields read from the multipart body: exactly the schema's keys. */
+const FIELDS = Object.keys(reportInputSchema.shape);
 
 /** First validation issue as "field: message" for the reporter. */
 function describeIssue(error: z.ZodError): string {
@@ -80,6 +74,6 @@ function streamReport(repo: Repository, input: ReportInput, image: ProcessedImag
     },
   });
   return new Response(stream, {
-    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", ...NO_STORE },
   });
 }

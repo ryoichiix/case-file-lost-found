@@ -1,27 +1,29 @@
-import { NextResponse } from "next/server";
-import { idSchema, returnInputSchema } from "@/lib/validation";
+import { returnInputSchema } from "@/lib/validation";
 import {
   actionLimiter,
   clientKey,
   jsonError,
+  jsonOk,
+  parseIdParam,
   tooManyRequests,
   withRepository,
+  type IdContext,
 } from "@/server/http";
 import { confirmReturn } from "@/server/services/matches";
 
-/** Confirm the item was returned. The caller must present the owner's, finder's or claimant's key. */
-export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
+const NOT_A_PARTICIPANT = "Only the owner, the finder or the verified claimant can confirm.";
+
+/** Confirm the item was returned; the caller must present a participant key. */
+export async function POST(request: Request, ctx: IdContext) {
   if (!actionLimiter.check(clientKey(request))) return tooManyRequests();
-  const id = idSchema.safeParse((await ctx.params).id);
-  if (!id.success) return jsonError(400, "Invalid id.");
+  const id = await parseIdParam(ctx);
+  if (!id) return jsonError(400, "Invalid id.");
   const body = returnInputSchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return jsonError(403, "Only the owner or the finder can confirm the return.");
+  if (!body.success) return jsonError(403, NOT_A_PARTICIPANT);
   return withRepository(async (repo) => {
-    const result = await confirmReturn(repo, id.data, body.data.keys);
-    if (!result.ok) return jsonError(result.status, result.error);
-    return NextResponse.json(
-      { status: result.value.status },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    const result = await confirmReturn(repo, id, body.data.keys);
+    return result.ok
+      ? jsonOk({ status: result.value.status })
+      : jsonError(result.status, result.error);
   });
 }
