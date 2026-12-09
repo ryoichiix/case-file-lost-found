@@ -35,7 +35,11 @@ export const models = {
   },
 };
 
-const budget = new DailyBudget(Number(process.env.DAILY_MODEL_CALL_CAP ?? 1500));
+/** One budget per process, shared across route bundles via globalThis. */
+const shared = globalThis as typeof globalThis & { __caseFileBudget?: DailyBudget };
+const budget = (shared.__caseFileBudget ??= new DailyBudget(
+  Number(process.env.DAILY_MODEL_CALL_CAP ?? 1500),
+));
 
 /** Spend guard: every model call must pass through here first. */
 export function consumeModelBudget(): boolean {

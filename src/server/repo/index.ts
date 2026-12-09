@@ -4,7 +4,11 @@ import { FirestoreRepository } from "./firestore";
 import { MemoryRepository } from "./memory";
 import type { Repository } from "./types";
 
-let ready: Promise<Repository> | null = null;
+/**
+ * Kept on globalThis because Next.js bundles route handlers and pages separately;
+ * a module-level variable would give each bundle its own in-memory store.
+ */
+const holder = globalThis as typeof globalThis & { __caseFileRepo?: Promise<Repository> };
 
 async function init(): Promise<Repository> {
   if (process.env.DATA_BACKEND === "firestore") {
@@ -26,11 +30,11 @@ async function init(): Promise<Repository> {
 
 /** Shared repository: Firestore when configured, otherwise a seeded in-memory store. */
 export function getRepository(): Promise<Repository> {
-  ready ??= init();
-  return ready;
+  holder.__caseFileRepo ??= init();
+  return holder.__caseFileRepo;
 }
 
 /** Test hook: replace the repository with a fresh one. */
 export function setRepositoryForTests(repo: Repository): void {
-  ready = Promise.resolve(repo);
+  holder.__caseFileRepo = Promise.resolve(repo);
 }

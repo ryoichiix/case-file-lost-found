@@ -215,7 +215,7 @@ function toReport(s: SeedItem, now: number): Report {
       distinguishingMarks: s.marks,
       condition: "good",
       summary: s.description,
-      altText: `Illustration of a ${s.colours.join(" and ")} ${s.title.toLowerCase()}`,
+      altText: `Illustration: ${s.title.toLowerCase()} (${s.colours.join(" and ")})`,
     },
     hiddenDetails: s.hidden,
     contact: s.contact,
