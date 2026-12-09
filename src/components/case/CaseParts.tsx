@@ -1,6 +1,6 @@
 import { formatWhen, percent } from "@/lib/format";
 import { STATUS_LABEL, STATUS_ORDER } from "@/lib/recovery";
-import type { CaseStatus, Notification, SignalBreakdown } from "@/lib/types";
+import type { CaseStatus, CaseNotification, SignalBreakdown } from "@/lib/types";
 import { WEIGHTS } from "@/lib/matching/score";
 
 const SIGNAL_LABEL: Record<keyof SignalBreakdown, string> = {
@@ -68,7 +68,7 @@ export function StatusTimeline({
 }
 
 /** Notifications for one case, newest first, announced politely to screen readers. */
-export function NotificationList({ items }: { items: Notification[] }) {
+export function NotificationList({ items }: { items: CaseNotification[] }) {
   if (items.length === 0) return <p className="text-sm text-muted">No notifications yet.</p>;
   return (
     <ul className="space-y-2" aria-live="polite">

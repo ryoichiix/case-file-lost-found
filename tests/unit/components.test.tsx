@@ -9,7 +9,7 @@ import { useFileReport } from "@/components/report/useFileReport";
 import { AgentTrace } from "@/components/shared/AgentTrace";
 import { participantKeys, rememberCaseKey } from "@/components/shared/participantKeys";
 import type { PublicMatch, PublicReport } from "@/lib/types";
-import type { CaseMatchView } from "@/server/services/cases";
+import type { CaseMatchView } from "@/lib/types";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));

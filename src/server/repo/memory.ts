@@ -1,4 +1,11 @@
-import type { AgentRun, ItemCategory, Match, Notification, Report, ReportKind } from "@/lib/types";
+import type {
+  AgentRun,
+  ItemCategory,
+  Match,
+  CaseNotification,
+  Report,
+  ReportKind,
+} from "@/lib/types";
 import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
 
 const byNewest = <T extends { createdAt: string }>(a: T, b: T) =>
@@ -16,7 +23,7 @@ export class MemoryRepository implements Repository {
   private readonly reports = new Map<string, Report>();
   private readonly matches = new Map<string, Match>();
   private readonly runs = new Map<string, AgentRun>();
-  private readonly notifications = new Map<string, Notification>();
+  private readonly notifications = new Map<string, CaseNotification>();
   private readonly images = new Map<string, StoredImage>();
 
   listReports(): Promise<Report[]> {
@@ -70,11 +77,11 @@ export class MemoryRepository implements Repository {
     const runs = [...this.runs.values()].filter((r) => r.reportId === reportId);
     return copy(runs.sort(byNewest));
   }
-  addNotification(notification: Notification): Promise<void> {
+  addNotification(notification: CaseNotification): Promise<void> {
     this.notifications.set(notification.id, structuredClone(notification));
     return Promise.resolve();
   }
-  notificationsForReport(reportId: string): Promise<Notification[]> {
+  notificationsForReport(reportId: string): Promise<CaseNotification[]> {
     const notes = [...this.notifications.values()].filter((n) => n.reportId === reportId);
     return copy(notes.sort(byNewest));
   }

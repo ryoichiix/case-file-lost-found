@@ -1,20 +1,7 @@
-import type { AgentRun, Match, Notification, PublicMatch, PublicReport } from "@/lib/types";
+import type { BoardView, CaseMatchView, CaseView } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
 import { DEMO_HINTS } from "@/server/demo/data";
 import { toPublicMatch, toPublicReport } from "./views";
-
-export interface CaseMatchView {
-  match: PublicMatch;
-  counterpart: PublicReport;
-  demoHint: string | null;
-}
-
-export interface CaseView {
-  report: PublicReport;
-  matches: CaseMatchView[];
-  runs: AgentRun[];
-  notifications: Notification[];
-}
 
 /** Everything the case-file page needs, with all secrets removed. */
 export async function getCaseView(repo: Repository, id: string): Promise<CaseView | null> {
@@ -38,11 +25,6 @@ export async function getCaseView(repo: Repository, id: string): Promise<CaseVie
     runs: await repo.runsForReport(id),
     notifications: await repo.notificationsForReport(id),
   };
-}
-
-export interface BoardView {
-  reports: PublicReport[];
-  links: { lostId: string; foundId: string; score: number; status: Match["status"] }[];
 }
 
 /** Data for the case board: all open reports plus the evidence strings between them. */

@@ -77,7 +77,7 @@ export interface MatchScore {
   reasons: string[];
 }
 
-export type MatchStatus = "verifying" | "verified" | "rejected" | "handover-arranged" | "returned";
+export type MatchStatus = "verifying" | "rejected" | "handover-arranged" | "returned";
 
 export interface Handover {
   placeId: string;
@@ -129,10 +129,31 @@ export interface AgentRun {
   createdAt: string;
 }
 
-export interface Notification {
+export interface CaseNotification {
   id: string;
   reportId: string;
   message: string;
   createdAt: string;
   read: boolean;
+}
+
+/** One potential match as shown on a case file (secrets removed). */
+export interface CaseMatchView {
+  match: PublicMatch;
+  counterpart: PublicReport;
+  demoHint: string | null;
+}
+
+/** Everything the case-file page shows for one report. */
+export interface CaseView {
+  report: PublicReport;
+  matches: CaseMatchView[];
+  runs: AgentRun[];
+  notifications: CaseNotification[];
+}
+
+/** Data for the case board: reports plus the evidence strings between them. */
+export interface BoardView {
+  reports: PublicReport[];
+  links: { lostId: string; foundId: string; score: number; status: MatchStatus }[];
 }

@@ -1,21 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatWhen, placeName } from "@/lib/format";
+import { KindBadge } from "@/components/shared/KindBadge";
 import { STATUS_LABEL } from "@/lib/recovery";
 import type { PublicReport } from "@/lib/types";
-
-/** Colour-coded "lost" or "found" label. */
-export function KindBadge({ kind }: { kind: PublicReport["kind"] }) {
-  return (
-    <span
-      className={`rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${
-        kind === "lost" ? "bg-evidence/15 text-evidence" : "bg-ok/15 text-ok"
-      }`}
-    >
-      {kind}
-    </span>
-  );
-}
 
 /** A case card pinned to the board. The whole card is one link to the case file. */
 export function ItemCard({ report }: { report: PublicReport }) {

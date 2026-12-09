@@ -1,4 +1,11 @@
-import type { AgentRun, ItemCategory, Match, Notification, Report, ReportKind } from "@/lib/types";
+import type {
+  AgentRun,
+  ItemCategory,
+  Match,
+  CaseNotification,
+  Report,
+  ReportKind,
+} from "@/lib/types";
 
 /** How many of the newest reports or matches the case board lists. */
 export const BOARD_LIMIT = 200;
@@ -32,8 +39,8 @@ export interface Repository {
   deleteMatch(id: string): Promise<void>;
   saveRun(run: AgentRun): Promise<void>;
   runsForReport(reportId: string): Promise<AgentRun[]>;
-  addNotification(notification: Notification): Promise<void>;
-  notificationsForReport(reportId: string): Promise<Notification[]>;
+  addNotification(notification: CaseNotification): Promise<void>;
+  notificationsForReport(reportId: string): Promise<CaseNotification[]>;
   deleteNotification(id: string): Promise<void>;
   saveImage(id: string, image: StoredImage): Promise<void>;
   getImage(id: string): Promise<StoredImage | null>;

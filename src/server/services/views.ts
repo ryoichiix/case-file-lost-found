@@ -20,11 +20,7 @@ export function toPublicReport(report: Report): PublicReport {
   };
 }
 
-const UNLOCKED: ReadonlySet<Match["status"]> = new Set([
-  "verified",
-  "handover-arranged",
-  "returned",
-]);
+const UNLOCKED: ReadonlySet<Match["status"]> = new Set(["handover-arranged", "returned"]);
 
 /**
  * Contacts are released only in the response to a successful verification, to the

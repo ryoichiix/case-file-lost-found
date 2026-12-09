@@ -1,11 +1,10 @@
 import { percent } from "@/lib/format";
 import type { PublicReport } from "@/lib/types";
-import type { BoardView } from "@/server/services/cases";
+import type { BoardView } from "@/lib/types";
 import { ItemCard } from "./ItemCard";
 
 const LINK_STATUS: Record<BoardView["links"][number]["status"], string> = {
   verifying: "verifying ownership",
-  verified: "verified",
   "handover-arranged": "handover arranged",
   returned: "returned",
   rejected: "rejected",

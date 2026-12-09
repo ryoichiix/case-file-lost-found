@@ -1,5 +1,12 @@
 import { Firestore, type FirestoreDataConverter } from "@google-cloud/firestore";
-import type { AgentRun, ItemCategory, Match, Notification, Report, ReportKind } from "@/lib/types";
+import type {
+  AgentRun,
+  ItemCategory,
+  Match,
+  CaseNotification,
+  Report,
+  ReportKind,
+} from "@/lib/types";
 import { federatedAuthClient } from "./gcp-auth";
 import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
 
@@ -110,9 +117,9 @@ export class FirestoreRepository implements Repository {
 
   saveRun = (run: AgentRun) => this.put("runs", run.id, run);
   runsForReport = (reportId: string) => this.where<AgentRun>("runs", "reportId", reportId);
-  addNotification = (n: Notification) => this.put("notifications", n.id, n);
+  addNotification = (n: CaseNotification) => this.put("notifications", n.id, n);
   notificationsForReport = (reportId: string) =>
-    this.where<Notification>("notifications", "reportId", reportId);
+    this.where<CaseNotification>("notifications", "reportId", reportId);
   deleteNotification = (id: string) => this.remove("notifications", id);
   saveImage = (id: string, image: StoredImage) => this.put("images", id, image);
   getImage = (id: string) => this.one<StoredImage>("images", id);

@@ -7,7 +7,7 @@ import {
 import { percent } from "@/lib/format";
 import { scoreMatch } from "@/lib/matching/score";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
-import type { AgentRun, CaseStatus, CaseEvent, Match, Notification, Report } from "@/lib/types";
+import type { AgentRun, CaseStatus, CaseEvent, Match, CaseNotification, Report } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
 import { SEED_PAIRS, SEED_REPORTS, type SeedItem, type SeedPair } from "./data";
 
@@ -117,7 +117,7 @@ function buildRun(match: Match, now: number): AgentRun {
 /** Id of the one notification each seeded match starts with. */
 export const seedNoteId = (matchId: string) => `seed-note-${matchId}`;
 
-function buildNotification(match: Match, now: number): Notification {
+function buildNotification(match: Match, now: number): CaseNotification {
   return {
     id: seedNoteId(match.id),
     reportId: match.lostId,
