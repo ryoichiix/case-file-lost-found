@@ -103,4 +103,4 @@ Firestore access works like this:
 3. The workload identity provider only accepts this project's **production** environment.
 4. The service account holds only `roles/datastore.user`.
 
-See also: [`SECURITY.md`](SECURITY.md), [`PROMPTS.md`](PROMPTS.md), [`REQUIREMENTS.md`](REQUIREMENTS.md).
+See also: [`SECURITY.md`](SECURITY.md), [`PROMPTS.md`](PROMPTS.md), [`REQUIREMENTS.md`](REQUIREMENTS.md), [`VERIFICATION.md`](VERIFICATION.md) (two-party end-to-end run on a staged deployment).
