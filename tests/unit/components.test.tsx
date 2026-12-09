@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CaseFile } from "@/components/case/CaseFile";
+import { ConfirmReturn } from "@/components/case/ConfirmReturn";
 import { MatchPanel } from "@/components/case/MatchPanel";
 import { rememberContacts } from "@/components/case/PrivateContacts";
 import { VerifyForm } from "@/components/case/VerifyForm";
@@ -175,5 +178,77 @@ describe("useFileReport", () => {
     vi.stubGlobal("fetch", respond({ error: "title: Too small" }, 400));
     await act(() => result.current.submit(new FormData()));
     expect(result.current).toMatchObject({ phase: "error", status: "title: Too small" });
+  });
+});
+
+describe("CaseFile", () => {
+  const caseView = {
+    report: makePublicReport({ id: "case-l-1", status: "verifying" }),
+    matches: [view()],
+    runs: [
+      {
+        id: "run-1",
+        reportId: "case-l-1",
+        planner: "gemini" as const,
+        steps: [{ step: 1, tool: "finish", input: "{}", output: "Investigation closed.", at: "t" }],
+        summary: "Opened one verification.",
+        createdAt: "2026-12-09T05:00:00.000Z",
+      },
+    ],
+    notifications: [
+      {
+        id: "n1",
+        reportId: "case-l-1",
+        message: "Possible match found.",
+        createdAt: "t",
+        read: false,
+      },
+    ],
+  };
+
+  it("renders every section of a case and passes axe", async () => {
+    const { container } = render(<CaseFile view={caseView} />);
+    for (const name of [
+      "Evidence: potential matches",
+      "Agent trace",
+      "Recovery timeline",
+      "Notifications",
+    ]) {
+      expect(screen.getByRole("heading", { name })).toBeTruthy();
+    }
+    expect(screen.getByText(/Gemini function calling/)).toBeTruthy();
+    const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("explains an open case with no match yet", () => {
+    render(<CaseFile view={{ ...caseView, matches: [], runs: [] }} />);
+    expect(screen.getByText(/No confident match yet/)).toBeTruthy();
+    expect(screen.getByText(/linked by another case/)).toBeTruthy();
+  });
+});
+
+describe("ConfirmReturn", () => {
+  function renderWithKey() {
+    rememberCaseKey("case-f-1", "k".repeat(32));
+    render(<ConfirmReturn matchId="match-1" lostId="case-l-1" foundId="case-f-1" />);
+    return screen.getByRole("button", { name: "Confirm the item was returned" });
+  }
+
+  it("sends this browser's participant key and announces success", async () => {
+    const fetchMock = respond({ status: "returned" });
+    vi.stubGlobal("fetch", fetchMock);
+    fireEvent.click(renderWithKey());
+    expect(await screen.findByText(/Case closed/)).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/matches/match-1/return",
+      expect.objectContaining({ body: JSON.stringify({ keys: ["k".repeat(32)] }) }),
+    );
+  });
+
+  it("shows the server's refusal", async () => {
+    vi.stubGlobal("fetch", respond({ error: "Only participants can confirm." }, 403));
+    fireEvent.click(renderWithKey());
+    expect(await screen.findByText("Only participants can confirm.")).toBeTruthy();
   });
 });
