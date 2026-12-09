@@ -23,14 +23,15 @@ export function useFileReport() {
         dispatch({ type: "failed", message: await errorOf(res) });
         return;
       }
-      let finished = false;
+      // Mutated inside the stream callback, so it lives on an object.
+      const stream = { finished: false };
       await readNdjson(res.body, (line) => {
         if (!isProgressEvent(line)) return;
         if (line.type === "saved") rememberCaseKey(line.reportId, line.accessKey);
-        finished ||= line.type === "done" || line.type === "error";
+        stream.finished ||= line.type === "done" || line.type === "error";
         dispatch(line);
       });
-      if (!finished) {
+      if (!stream.finished) {
         const message =
           "The connection ended early. If your case was saved, open it to see the result.";
         dispatch({ type: "failed", message });

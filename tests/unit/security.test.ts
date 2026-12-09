@@ -26,7 +26,7 @@ describe("upload processing", () => {
     const out = await sharp(Buffer.from(result.image.base64, "base64")).metadata();
     expect(out.format).toBe("webp");
     expect(out.exif).toBeUndefined();
-    expect(Math.max(out.width ?? 0, out.height ?? 0)).toBeLessThanOrEqual(640);
+    expect(Math.max(out.width, out.height)).toBeLessThanOrEqual(640);
   });
 
   it("rejects bytes that only pretend to be an image", async () => {

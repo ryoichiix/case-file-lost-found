@@ -1,4 +1,11 @@
-import type { Content, FunctionCall, GoogleGenAI, Part } from "@google/genai";
+import {
+  createPartFromFunctionResponse,
+  createUserContent,
+  type Content,
+  type FunctionCall,
+  type GoogleGenAI,
+  type Part,
+} from "@google/genai";
 import { MATCH_THRESHOLD } from "@/lib/matching/score";
 import type { AgentRun, Report, TraceStep } from "@/lib/types";
 import { MODEL_TIMEOUT_MS, consumeModelBudget, getGemini, models } from "@/server/gemini/client";
@@ -104,10 +111,10 @@ async function executeCalls(r: Runner, calls: FunctionCall[], history: Content[]
   for (const call of calls) {
     const name = call.name ?? "";
     const output = await runTool(r, name, call.args ?? {});
-    parts.push({ functionResponse: { id: call.id, name, response: { output } } });
+    parts.push(createPartFromFunctionResponse(call.id ?? name, name, { output }));
     if (name === "finish") return true;
   }
-  history.push({ role: "user", parts });
+  history.push(createUserContent(parts));
   return false;
 }
 
@@ -118,7 +125,7 @@ async function executeCalls(r: Runner, calls: FunctionCall[], history: Content[]
 async function runWithGemini(r: Runner): Promise<boolean> {
   const ai = getGemini();
   if (!ai) return false;
-  const history: Content[] = [{ role: "user", parts: [{ text: reportBrief(r.ctx.subject) }] }];
+  const history: Content[] = [createUserContent(reportBrief(r.ctx.subject))];
   while (r.steps.length < MAX_AGENT_STEPS && Date.now() <= r.deadline && consumeModelBudget()) {
     const calls = await askModel(ai, history);
     if (calls === null) return r.steps.length > 0;
@@ -149,7 +156,7 @@ async function runFallback(r: Runner): Promise<void> {
 export async function investigate(
   repo: Repository,
   subject: Report,
-  onStep: StepListener = () => {},
+  onStep: StepListener = () => undefined,
 ): Promise<AgentRun> {
   const runner: Runner = {
     ctx: { repo, subject, candidates: [], opened: [], now: () => new Date() },

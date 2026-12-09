@@ -4,7 +4,13 @@ import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from
 const byNewest = <T extends { createdAt: string }>(a: T, b: T) =>
   b.createdAt.localeCompare(a.createdAt);
 
-/** In-memory store with the same semantics (limits, guarded updates) as Firestore. */
+/** Copies on the way in and out, so callers can never mutate stored state by reference. */
+const copy = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
+
+/**
+ * In-memory store with the same semantics as Firestore (board limits, guarded updates).
+ * Used by tests and for intentional demo runs without a database.
+ */
 export class MemoryRepository implements Repository {
   readonly backend = "memory" as const;
   private readonly reports = new Map<string, Report>();
@@ -13,64 +19,74 @@ export class MemoryRepository implements Repository {
   private readonly notifications = new Map<string, Notification>();
   private readonly images = new Map<string, StoredImage>();
 
-  async listReports(): Promise<Report[]> {
-    return [...this.reports.values()].sort(byNewest).slice(0, BOARD_LIMIT);
+  listReports(): Promise<Report[]> {
+    return copy([...this.reports.values()].sort(byNewest).slice(0, BOARD_LIMIT));
   }
-  async openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]> {
-    return [...this.reports.values()].filter(
+  openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]> {
+    const open = [...this.reports.values()].filter(
       (r) => r.kind === kind && r.attributes.category === category && r.status !== "returned",
     );
+    return copy(open);
   }
-  async getReport(id: string): Promise<Report | null> {
-    return structuredClone(this.reports.get(id) ?? null);
+  getReport(id: string): Promise<Report | null> {
+    return copy(this.reports.get(id) ?? null);
   }
-  async saveReport(report: Report): Promise<void> {
+  saveReport(report: Report): Promise<void> {
     this.reports.set(report.id, structuredClone(report));
+    return Promise.resolve();
   }
-  async listMatches(): Promise<Match[]> {
-    return [...this.matches.values()].sort(byNewest).slice(0, BOARD_LIMIT);
+  listMatches(): Promise<Match[]> {
+    return copy([...this.matches.values()].sort(byNewest).slice(0, BOARD_LIMIT));
   }
-  async matchesForReport(reportId: string): Promise<Match[]> {
-    return [...this.matches.values()]
-      .filter((m) => m.lostId === reportId || m.foundId === reportId)
-      .sort(byNewest);
+  matchesForReport(reportId: string): Promise<Match[]> {
+    const related = [...this.matches.values()].filter(
+      (m) => m.lostId === reportId || m.foundId === reportId,
+    );
+    return copy(related.sort(byNewest));
   }
-  async getMatch(id: string): Promise<Match | null> {
-    return structuredClone(this.matches.get(id) ?? null);
+  getMatch(id: string): Promise<Match | null> {
+    return copy(this.matches.get(id) ?? null);
   }
-  async saveMatch(match: Match): Promise<void> {
+  saveMatch(match: Match): Promise<void> {
     this.matches.set(match.id, structuredClone(match));
+    return Promise.resolve();
   }
-  async updateMatch(id: string, change: MatchChange): Promise<Match | null> {
+  /** Synchronous read-check-write: atomic within one process, like a transaction. */
+  updateMatch(id: string, change: MatchChange): Promise<Match | null> {
     const current = this.matches.get(id);
-    if (!current) return null;
-    const next = change(structuredClone(current));
-    if (!next) return null;
-    this.matches.set(id, structuredClone(next));
-    return next;
+    const next = current ? change(structuredClone(current)) : null;
+    if (next) this.matches.set(id, structuredClone(next));
+    return copy(next);
   }
-  async deleteMatch(id: string): Promise<void> {
+  deleteMatch(id: string): Promise<void> {
     this.matches.delete(id);
+    return Promise.resolve();
   }
-  async saveRun(run: AgentRun): Promise<void> {
+  saveRun(run: AgentRun): Promise<void> {
     this.runs.set(run.id, structuredClone(run));
+    return Promise.resolve();
   }
-  async runsForReport(reportId: string): Promise<AgentRun[]> {
-    return [...this.runs.values()].filter((r) => r.reportId === reportId).sort(byNewest);
+  runsForReport(reportId: string): Promise<AgentRun[]> {
+    const runs = [...this.runs.values()].filter((r) => r.reportId === reportId);
+    return copy(runs.sort(byNewest));
   }
-  async addNotification(notification: Notification): Promise<void> {
+  addNotification(notification: Notification): Promise<void> {
     this.notifications.set(notification.id, structuredClone(notification));
+    return Promise.resolve();
   }
-  async notificationsForReport(reportId: string): Promise<Notification[]> {
-    return [...this.notifications.values()].filter((n) => n.reportId === reportId).sort(byNewest);
+  notificationsForReport(reportId: string): Promise<Notification[]> {
+    const notes = [...this.notifications.values()].filter((n) => n.reportId === reportId);
+    return copy(notes.sort(byNewest));
   }
-  async deleteNotification(id: string): Promise<void> {
+  deleteNotification(id: string): Promise<void> {
     this.notifications.delete(id);
+    return Promise.resolve();
   }
-  async saveImage(id: string, image: StoredImage): Promise<void> {
+  saveImage(id: string, image: StoredImage): Promise<void> {
     this.images.set(id, image);
+    return Promise.resolve();
   }
-  async getImage(id: string): Promise<StoredImage | null> {
-    return this.images.get(id) ?? null;
+  getImage(id: string): Promise<StoredImage | null> {
+    return Promise.resolve(this.images.get(id) ?? null);
   }
 }

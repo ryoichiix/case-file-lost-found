@@ -1,5 +1,5 @@
 import { advance, suggestHandover } from "@/lib/recovery";
-import type { CaseStatus, Handover, Match } from "@/lib/types";
+import type { CaseStatus, Handover, Match, Report } from "@/lib/types";
 import type { FinalVerdict } from "@/lib/verification/grade";
 import { hashKey, keyMatches, newAccessKey } from "@/server/access";
 import { gradeAnswers } from "@/server/agents/interrogator";
@@ -94,6 +94,30 @@ export interface AnswerOutcome {
   claimKey: string | null;
 }
 
+const fail = (status: number, error: string) => ({ ok: false, status, error }) as const;
+
+/** Load the match and the finder's report, checking the match still awaits verification. */
+async function loadForGrading(
+  repo: Repository,
+  matchId: string,
+): Promise<ServiceResult<{ match: Match; found: Report }>> {
+  const match = await repo.getMatch(matchId);
+  if (!match) return fail(404, "Match not found.");
+  if (match.status !== "verifying") return fail(409, "This match is not awaiting verification.");
+  const found = await repo.getReport(match.foundId);
+  if (!found) return fail(404, "Found report missing.");
+  return { ok: true, value: { match, found } };
+}
+
+/** Side effects of a committed decision; only the request that made it runs them. */
+async function announce(repo: Repository, committed: Match | null): Promise<void> {
+  if (committed?.status === "handover-arranged") await onVerified(repo, committed);
+  if (committed?.status === "rejected") {
+    const message = "A claim failed ownership verification. The case remains open.";
+    await notifyBoth(repo, committed, "rejected", message);
+  }
+}
+
 /**
  * Grade the claimant's answers. The attempt is reserved atomically before grading and
  * the result is committed with a guarded transaction, so concurrent answers can neither
@@ -104,25 +128,15 @@ export async function submitAnswers(
   matchId: string,
   answers: string[],
 ): Promise<ServiceResult<AnswerOutcome>> {
-  const match = await repo.getMatch(matchId);
-  if (!match) return { ok: false, status: 404, error: "Match not found." };
-  if (match.status !== "verifying") {
-    return { ok: false, status: 409, error: "This match is not awaiting verification." };
-  }
-  const found = await repo.getReport(match.foundId);
-  if (!found) return { ok: false, status: 404, error: "Found report missing." };
-  if (!(await repo.updateMatch(matchId, reserveAttempt))) {
-    return { ok: false, status: 429, error: "No attempts left." };
-  }
+  const loaded = await loadForGrading(repo, matchId);
+  if (!loaded.ok) return loaded;
+  const { match, found } = loaded.value;
+  if (!(await repo.updateMatch(matchId, reserveAttempt))) return fail(429, "No attempts left.");
   const verdict = await gradeAnswers(match.questions, answers, found.hiddenDetails);
   const claimKey = newAccessKey();
   const change = applyVerdict(verdict, suggestHandover(found, new Date()), hashKey(claimKey));
   const committed = await repo.updateMatch(matchId, change);
-  if (committed?.status === "handover-arranged") await onVerified(repo, committed);
-  if (committed?.status === "rejected") {
-    const message = "A claim failed ownership verification. The case remains open.";
-    await notifyBoth(repo, committed, "rejected", message);
-  }
+  await announce(repo, committed);
   const current = committed ?? (await repo.getMatch(matchId)) ?? match;
   const passedHere = verdict.passed && committed?.status === "handover-arranged";
   return {
@@ -154,20 +168,15 @@ export async function confirmReturn(
   keys: string[],
 ): Promise<ServiceResult<Match>> {
   const match = await repo.getMatch(matchId);
-  if (!match) return { ok: false, status: 404, error: "Match not found." };
+  if (!match) return fail(404, "Match not found.");
   if (!(await isParticipant(repo, match, keys))) {
-    return {
-      ok: false,
-      status: 403,
-      error: "Only the owner or the finder can confirm the return.",
-    };
+    return fail(403, "Only the owner or the finder can confirm the return.");
   }
   const updated = await repo.updateMatch(matchId, markReturned);
   if (!updated) {
     const latest = await repo.getMatch(matchId);
     if (latest?.status === "returned") return { ok: true, value: latest };
-    const error = "A handover must be arranged before confirming the return.";
-    return { ok: false, status: 409, error };
+    return fail(409, "A handover must be arranged before confirming the return.");
   }
   await advanceBoth(repo, updated, "returned", "Item returned to its owner. Case closed.");
   await notifyBoth(repo, updated, "returned", "Case closed: the item is back with its owner.");

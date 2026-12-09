@@ -23,7 +23,7 @@ describe("embeddings", () => {
       [1, 0],
     ]);
     expect(embedContent).toHaveBeenCalledTimes(1);
-    expect(embedContent.mock.calls[0][0].contents).toHaveLength(2);
+    expect(embedContent.mock.calls[0]?.[0].contents).toHaveLength(2);
     expect(await embedText("silver watch")).toEqual([0, 1]);
     expect(embedContent).toHaveBeenCalledTimes(1);
   });

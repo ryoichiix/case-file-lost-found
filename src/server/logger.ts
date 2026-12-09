@@ -12,10 +12,18 @@ function write(severity: Severity, message: string, fields: Record<string, unkno
   else console.log(line);
 }
 
+type Fields = Record<string, unknown>;
+
 export const log = {
-  info: (message: string, fields?: Record<string, unknown>) => write("INFO", message, fields),
-  warn: (message: string, fields?: Record<string, unknown>) => write("WARNING", message, fields),
-  error: (message: string, fields?: Record<string, unknown>) => write("ERROR", message, fields),
+  info(message: string, fields?: Fields): void {
+    write("INFO", message, fields);
+  },
+  warn(message: string, fields?: Fields): void {
+    write("WARNING", message, fields);
+  },
+  error(message: string, fields?: Fields): void {
+    write("ERROR", message, fields);
+  },
 };
 
 export function errorMessage(err: unknown): string {

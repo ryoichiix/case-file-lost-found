@@ -1,16 +1,23 @@
 import type { Contacts, Match, PublicMatch, PublicReport, Report } from "@/lib/types";
 
-/** Strip secrets before anything leaves the server. */
+/**
+ * Client-safe copy of a report, built from an explicit allow-list: a field added to
+ * `Report` later (for example another secret) is never exposed by default.
+ */
 export function toPublicReport(report: Report): PublicReport {
-  const {
-    hiddenDetails: _hidden,
-    contact: _contact,
-    embedding: _embedding,
-    accessKeyHash: _key,
-    ...rest
-  } = report;
-  void [_hidden, _contact, _embedding, _key];
-  return rest;
+  return {
+    id: report.id,
+    kind: report.kind,
+    title: report.title,
+    description: report.description,
+    placeId: report.placeId,
+    occurredAt: report.occurredAt,
+    createdAt: report.createdAt,
+    imageUrl: report.imageUrl,
+    attributes: report.attributes,
+    status: report.status,
+    timeline: report.timeline,
+  };
 }
 
 const UNLOCKED: ReadonlySet<Match["status"]> = new Set([
@@ -32,8 +39,19 @@ export function revealContacts(
   return { owner: lost.contact, finder: found.contact };
 }
 
+/** Client-safe copy of a match, built from an explicit allow-list (no claim key hash). */
 export function toPublicMatch(match: Match): PublicMatch {
-  const { claimKeyHash: _claim, ...rest } = match;
-  void _claim;
-  return rest;
+  return {
+    id: match.id,
+    lostId: match.lostId,
+    foundId: match.foundId,
+    score: match.score,
+    status: match.status,
+    questions: match.questions,
+    attemptsUsed: match.attemptsUsed,
+    maxAttempts: match.maxAttempts,
+    lastFeedback: match.lastFeedback,
+    handover: match.handover,
+    createdAt: match.createdAt,
+  };
 }

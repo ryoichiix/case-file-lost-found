@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   if (!input.success) return jsonError(400, describeIssue(input.error));
   const image = await readImage(form);
   if (image && "error" in image) return jsonError(400, image.error);
-  return withRepository(async (repo) => streamReport(repo, input.data, image));
+  return withRepository((repo) => streamReport(repo, input.data, image));
 }
 
 /** Stream progress events; the report is acknowledged ("saved") only after it is persisted. */
@@ -63,8 +63,9 @@ function streamReport(repo: Repository, input: ReportInput, image: ProcessedImag
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const emit = (e: ProgressEvent) =>
+      const emit = (e: ProgressEvent) => {
         controller.enqueue(encoder.encode(`${JSON.stringify(e)}\n`));
+      };
       try {
         await fileReport(repo, input, image, emit);
       } catch (err) {

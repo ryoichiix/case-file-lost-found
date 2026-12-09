@@ -10,7 +10,7 @@ import { MemoryRepository } from "@/server/repo/memory";
 import { seedRepository } from "@/server/demo/seed";
 import { getBoardView } from "@/server/services/cases";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 afterEach(cleanup);
 

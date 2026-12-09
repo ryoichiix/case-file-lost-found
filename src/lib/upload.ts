@@ -2,31 +2,34 @@ export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export type AllowedImageType = "image/jpeg" | "image/png" | "image/webp";
 
-/** File signatures: bytes that must appear at a given offset. */
-const SIGNATURES: readonly {
+interface Signature {
   type: AllowedImageType;
-  parts: readonly (readonly [number, string])[];
-}[] = [
-  { type: "image/jpeg", parts: [[0, "\xff\xd8\xff"]] },
-  { type: "image/png", parts: [[0, "\x89PNG\r\n"]] },
+  /** Byte sequences that must appear at the given offsets. */
+  checks: readonly { offset: number; bytes: readonly number[] }[];
+}
+
+/** File signatures ("magic bytes") of the accepted image formats. */
+const SIGNATURES: readonly Signature[] = [
+  { type: "image/jpeg", checks: [{ offset: 0, bytes: [0xff, 0xd8, 0xff] }] },
+  { type: "image/png", checks: [{ offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a] }] },
   {
     type: "image/webp",
-    parts: [
-      [0, "RIFF"],
-      [8, "WEBP"],
+    checks: [
+      { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] }, // "RIFF"
+      { offset: 8, bytes: [0x57, 0x45, 0x42, 0x50] }, // "WEBP"
     ],
   },
 ];
 
-function hasBytes(bytes: Uint8Array, offset: number, expected: string): boolean {
-  return [...expected].every((ch, i) => bytes[offset + i] === ch.charCodeAt(0));
+function hasBytes(data: Uint8Array, offset: number, expected: readonly number[]): boolean {
+  return expected.every((byte, i) => data[offset + i] === byte);
 }
 
 /** Detect the real image type from its leading bytes; never trust the declared MIME type. */
-export function sniffImageType(bytes: Uint8Array): AllowedImageType | null {
-  if (bytes.length < 12) return null;
-  const match = SIGNATURES.find(({ parts }) =>
-    parts.every(([offset, expected]) => hasBytes(bytes, offset, expected)),
+export function sniffImageType(data: Uint8Array): AllowedImageType | null {
+  if (data.length < 12) return null;
+  const match = SIGNATURES.find(({ checks }) =>
+    checks.every(({ offset, bytes }) => hasBytes(data, offset, bytes)),
   );
   return match?.type ?? null;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import type { Contacts } from "@/lib/types";
 import { rememberClaimKey } from "@/components/shared/participantKeys";
 import { rememberContacts } from "./PrivateContacts";
@@ -38,10 +38,12 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const answers = questions.map((_, i) => String(data.get(`a${i}`) ?? ""));
+  async function submit(form: HTMLFormElement): Promise<void> {
+    const data = new FormData(form);
+    const answers = questions.map((_, i) => {
+      const value = data.get(`a${i}`);
+      return typeof value === "string" ? value : "";
+    });
     setBusy(true);
     setMessage("The Interrogator Agent is checking your answers.");
     try {
@@ -52,6 +54,11 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function onSubmit(e: SubmitEvent<HTMLFormElement>): void {
+    e.preventDefault();
+    void submit(e.currentTarget);
   }
 
   return (

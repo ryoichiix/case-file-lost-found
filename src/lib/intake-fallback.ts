@@ -82,7 +82,7 @@ export function fallbackAttributes(title: string, description: string): PublicAt
   return {
     category,
     colours,
-    brand: brand ? brand[0].toUpperCase() + brand.slice(1) : null,
+    brand: brand ? brand.charAt(0).toUpperCase() + brand.slice(1) : null,
     distinguishingMarks: [],
     condition: "unknown",
     summary: description.slice(0, 200),

@@ -18,7 +18,8 @@ export function clientKey(request: Request): string {
     h.get("x-vercel-forwarded-for") ??
     h.get("x-real-ip") ??
     h.get("x-forwarded-for")?.split(",")[0];
-  return ip?.trim() || "anonymous";
+  const key = ip?.trim();
+  return key === undefined || key === "" ? "anonymous" : key;
 }
 
 export function jsonError(status: number, error: string): NextResponse {
@@ -36,7 +37,7 @@ export function tooManyRequests(): NextResponse {
  * 503 with Retry-After instead of accepting writes that would not persist.
  */
 export async function withRepository(
-  handler: (repo: Repository) => Promise<Response>,
+  handler: (repo: Repository) => Response | Promise<Response>,
 ): Promise<Response> {
   let repo: Repository;
   try {

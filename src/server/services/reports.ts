@@ -11,13 +11,15 @@ import { hashKey, newAccessKey } from "@/server/access";
 import type { Repository } from "@/server/repo/types";
 import type { ProcessedImage } from "./images";
 
-function buildReport(
-  id: string,
-  input: ReportInput,
-  attributes: PublicAttributes,
-  hasImage: boolean,
-  accessKeyHash: string,
-): Report {
+interface ReportDraft {
+  id: string;
+  input: ReportInput;
+  attributes: PublicAttributes;
+  hasImage: boolean;
+  accessKeyHash: string;
+}
+
+function buildReport({ id, input, attributes, hasImage, accessKeyHash }: ReportDraft): Report {
   const now = new Date().toISOString();
   return {
     id,
@@ -60,7 +62,13 @@ export async function fileReport(
   const id = `case-${input.kind === "lost" ? "l" : "f"}-${crypto.randomUUID().slice(0, 12)}`;
   const accessKey = newAccessKey();
   if (image) await repo.saveImage(id, { mimeType: image.mimeType, base64: image.base64 });
-  const draft = buildReport(id, input, intake.attributes, Boolean(image), hashKey(accessKey));
+  const draft = buildReport({
+    id,
+    input,
+    attributes: intake.attributes,
+    hasImage: image !== null,
+    accessKeyHash: hashKey(accessKey),
+  });
   const report = { ...draft, embedding: await embedText(describeForMatching(draft)) };
   await repo.saveReport(report);
   emit({ type: "saved", reportId: id, intake: intake.source, accessKey });
@@ -69,7 +77,9 @@ export async function fileReport(
     stage: "investigate",
     message: "Detective Agent is searching for matches.",
   });
-  const run = await investigate(repo, report, (step) => emit({ type: "step", step }));
+  const run = await investigate(repo, report, (step) => {
+    emit({ type: "step", step });
+  });
   emit({ type: "done", reportId: id, summary: run.summary, planner: run.planner });
   return report;
 }

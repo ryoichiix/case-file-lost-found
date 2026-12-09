@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /** Liveness check that also reports which storage backend is active (503 if unreachable). */
 export function GET() {
-  return withRepository(async (repo) =>
+  return withRepository((repo) =>
     NextResponse.json(
       { status: "ok", storage: repo.backend },
       { headers: { "Cache-Control": "no-store" } },

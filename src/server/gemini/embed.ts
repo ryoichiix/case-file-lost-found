@@ -10,7 +10,10 @@ const cache = new Map<string, number[]>();
 const prompt = (text: string) => `task: lost and found item matching | text: ${text}`;
 
 function remember(key: string, values: number[]): void {
-  if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+  if (cache.size >= CACHE_LIMIT) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
   cache.set(key, values);
 }
 

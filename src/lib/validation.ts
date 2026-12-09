@@ -19,7 +19,7 @@ export const reportInputSchema = z
     contact: trimmed(3, 120),
   })
   .refine((v) => v.kind === "lost" || v.hiddenDetails.length >= 5, {
-    message: "Finders must record at least one private detail only the owner would know.",
+    error: "Finders must record at least one private detail only the owner would know.",
     path: ["hiddenDetails"],
   })
   .refine(
@@ -27,7 +27,7 @@ export const reportInputSchema = z
       const t = Date.parse(v.occurredAt);
       return t <= Date.now() + DAY_MS && t >= Date.now() - MAX_REPORT_AGE_DAYS * DAY_MS;
     },
-    { message: "Date must be within the last 60 days.", path: ["occurredAt"] },
+    { error: "Date must be within the last 60 days.", path: ["occurredAt"] },
   );
 export type ReportInput = z.infer<typeof reportInputSchema>;
 
