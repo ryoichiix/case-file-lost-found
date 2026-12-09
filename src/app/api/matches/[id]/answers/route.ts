@@ -10,7 +10,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   const id = idSchema.safeParse((await ctx.params).id);
   if (!id.success) return jsonError(400, "Invalid id.");
   const body = answersInputSchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return jsonError(400, "Provide between 1 and 5 answers of up to 200 characters.");
+  if (!body.success)
+    return jsonError(400, "Provide between 1 and 5 answers of up to 200 characters.");
   const repo = await getRepository();
   const result = await submitAnswers(repo, id.data, body.data.answers);
   if (!result.ok) return jsonError(result.status, result.error);

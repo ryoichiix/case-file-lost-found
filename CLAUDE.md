@@ -3,6 +3,7 @@
 Put this file in the repo root before starting.
 
 ## Event facts (from the official briefing deck)
+
 - An AI scores the repo on 7 parameters: **Code Quality, Security, Efficiency, Testing, Accessibility, Alignment with the problem statement, Google Services**. The leaderboard is code-assessment scores only, updated live.
 - Top 10 = top scores AND a working Cloud Run link. Then winner + two runners-up.
 - **2 attempts maximum. The LATEST score counts, not the best.** Attempt 1 returns an instant score plus what to fix. A rushed Attempt 2 can only hurt: resubmit only when verifiably better.
@@ -12,10 +13,12 @@ Put this file in the repo root before starting.
   3. **LinkedIn post**: public, names the problem statement, explains how the solution solves it, says what it was built with.
 
 ## What this means for the build
+
 - The AI reads the code and the live app. **Engineering quality wins; visuals do not score directly.** Visual flair is allowed only when it is cheap, lightweight, accessible, and helps the product explain itself. No heavy 3D or animation libraries (they cost Efficiency and Accessibility). CSS and SVG animation, honouring `prefers-reduced-motion`, is the ceiling.
 - The app must work for a stranger with zero setup: seeded demo data, no login, graceful fallbacks when a model call fails.
 
 ## Standards per parameter
+
 **Alignment.** Extract every explicit requirement of the problem statement into REQUIREMENTS.md as a checklist; each one must map to a visible feature and to a named file. Use the statement's own words in UI copy and README.
 
 **Code quality.** TypeScript strict, ESLint + Prettier, no `any`, functions under ~50 lines, clear folders (`src/app`, `src/components`, `src/lib`, `src/server`, `tests`), no dead code, no TODOs, no placeholder text, no unused files or dependencies.
@@ -31,21 +34,25 @@ Put this file in the repo root before starting.
 **Google services.** Genuinely use: Gemini via the official `@google/genai` SDK (vision, structured JSON output, embeddings, function calling) on Vertex AI or the Developer API; Cloud Run; Firestore for persistence (behind a repository interface with an in-memory fallback); Secret Manager or ADC for credentials; Cloud Logging JSON logs; Google Fonts through `next/font`. Add Maps or other services only if they add real value and need no extra billing. Never guess model IDs from memory: look up the current names in the official docs and keep them in env vars (`GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`).
 
 ## Deployment rules (Cloud Run)
+
 - Dockerfile: multi-stage, non-root, listens on `$PORT`. Deploy with `gcloud run deploy <service> --source . --region asia-south1 --allow-unauthenticated --max-instances 3`.
 - Deploy a first working version early. The #1 risk is Google Cloud setup (auth, billing, APIs, IAM), so find problems in the first hour, not the last.
 - The live Cloud Run revision must always match repo `main`.
 
 ## Git rules
+
 - **Only branch `main`.** NEVER create, push, or leave other branches (including from sub-agent worktrees; delete local ones before finishing). Verify with `git branch -a`.
 - Small, meaningful commits. No force-push. No secrets in history.
 - Before submission print the exact link in the required form (`.git` suffix) and the repo size.
 
 ## Working rules
+
 - After each milestone print one line: `✅ done | next | time left`.
 - Use sub-agents for independent work (tests, accessibility audit, security review) and a final read-only reviewer that scores the repo against the 7 parameters.
 - Do not add features beyond the requirement checklist unless they directly raise a scored parameter. No big refactors in the last 30 minutes.
 
 ## Stop and ask Rishi before
+
 - Anything needing a paid upgrade, a new billing account, or a credit card.
 - Deleting files you did not create, force-pushing, or changing repo visibility.
 - Any step still failing after 3 genuine attempts: summarise what you tried and stop.

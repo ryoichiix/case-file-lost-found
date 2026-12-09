@@ -10,5 +10,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   if (!id.success) return jsonError(400, "Invalid id.");
   const result = await confirmReturn(await getRepository(), id.data);
   if (!result.ok) return jsonError(result.status, result.error);
-  return NextResponse.json({ status: result.value.status }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { status: result.value.status },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

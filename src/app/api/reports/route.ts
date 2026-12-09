@@ -5,7 +5,15 @@ import { getRepository } from "@/server/repo";
 import { processUpload, type ProcessedImage } from "@/server/services/images";
 import { fileReport, type ProgressEvent } from "@/server/services/reports";
 
-const FIELDS = ["kind", "title", "description", "placeId", "occurredAt", "hiddenDetails", "contact"];
+const FIELDS = [
+  "kind",
+  "title",
+  "description",
+  "placeId",
+  "occurredAt",
+  "hiddenDetails",
+  "contact",
+];
 
 async function readImage(form: FormData): Promise<ProcessedImage | null | { error: string }> {
   const file = form.get("photo");

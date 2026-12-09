@@ -29,12 +29,7 @@ export interface PublicAttributes {
 }
 
 export type CaseStatus =
-  | "reported"
-  | "candidate-found"
-  | "verifying"
-  | "verified"
-  | "handover-arranged"
-  | "returned";
+  "reported" | "candidate-found" | "verifying" | "verified" | "handover-arranged" | "returned";
 
 export interface CaseEvent {
   at: string;

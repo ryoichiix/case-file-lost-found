@@ -6,18 +6,18 @@ Every explicit requirement from the problem statement and the event rules, mappe
 
 > Develop an AI-powered Lost & Found platform that intelligently matches lost and found items using images, descriptions, timestamps, and locations. The system should autonomously identify potential matches, verify ownership through relevant questions, notify users, and facilitate item recovery through an agentic workflow.
 
-| # | Requirement (statement's own words) | Feature | File(s) |
-|---|---|---|---|
-| R1 | AI-powered Lost & Found platform | Gemini on Vertex AI for vision, structured JSON, embeddings, function calling | `src/server/gemini/client.ts` |
-| R2 | Matches lost and found items using **images** | Intake Agent: Gemini vision reads the photo into structured attributes + alt text | `src/server/agents/intake.ts` |
-| R3 | ...using **descriptions** | Text embeddings + attribute overlap in the match score | `src/lib/matching/score.ts`, `src/server/gemini/embed.ts` |
-| R4 | ...using **timestamps** | Time-plausibility signal (found must be after lost, decays with gap) | `src/lib/matching/signals.ts` |
-| R5 | ...using **locations** | Haversine distance signal with named campus/city landmarks | `src/lib/matching/signals.ts`, `src/lib/geo.ts` |
-| R6 | **Autonomously identify potential matches** | Detective agent loop (Gemini function calling, bounded steps) runs on every new report | `src/server/agents/orchestrator.ts` |
-| R7 | **Verify ownership through relevant questions** | Interrogator: questions generated from finder's hidden details, graded by schema-validated Gemini + rules, attempt limit | `src/server/agents/interrogator.ts`, `src/lib/verification/grade.ts` |
-| R8 | **Notify users** | In-app notification centre per case, ARIA live updates | `src/components/Notifications.tsx`, `src/server/services/notify.ts` |
-| R9 | **Facilitate item recovery** | Status timeline, contact reveal only after verification, safe public handover point + time | `src/lib/recovery.ts`, `src/components/Timeline.tsx` |
-| R10 | **Agentic workflow** | Persisted, visible agent trace of every tool call | `src/components/AgentTrace.tsx`, `src/server/agents/orchestrator.ts` |
+| #   | Requirement (statement's own words)             | Feature                                                                                                                  | File(s)                                                                                                   |
+| --- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| R1  | AI-powered Lost & Found platform                | Gemini on Vertex AI for vision, structured JSON, embeddings, function calling                                            | `src/server/gemini/client.ts`                                                                             |
+| R2  | Matches lost and found items using **images**   | Intake Agent: Gemini vision reads the photo into structured attributes + alt text                                        | `src/server/agents/intake.ts`                                                                             |
+| R3  | ...using **descriptions**                       | Text embeddings + attribute overlap in the match score                                                                   | `src/lib/matching/score.ts`, `src/server/gemini/embed.ts`                                                 |
+| R4  | ...using **timestamps**                         | Time-plausibility signal (found must be after lost, decays with gap)                                                     | `src/lib/matching/signals.ts`                                                                             |
+| R5  | ...using **locations**                          | Haversine distance signal with named campus/city landmarks                                                               | `src/lib/matching/signals.ts`, `src/lib/geo.ts`                                                           |
+| R6  | **Autonomously identify potential matches**     | Detective agent loop (Gemini function calling, bounded steps) runs on every new report                                   | `src/server/agents/orchestrator.ts`                                                                       |
+| R7  | **Verify ownership through relevant questions** | Interrogator: questions generated from finder's hidden details, graded by schema-validated Gemini + rules, attempt limit | `src/server/agents/interrogator.ts`, `src/lib/verification/grade.ts`                                      |
+| R8  | **Notify users**                                | In-app notification centre per case, ARIA live updates                                                                   | `src/components/CaseParts.tsx` (`NotificationList`), `src/server/services/matches.ts`                     |
+| R9  | **Facilitate item recovery**                    | Status timeline, contact reveal only after verification, safe public handover point + time                               | `src/lib/recovery.ts`, `src/components/CaseParts.tsx` (`StatusTimeline`), `src/components/MatchPanel.tsx` |
+| R10 | **Agentic workflow**                            | Persisted, visible agent trace of every tool call                                                                        | `src/components/AgentTrace.tsx`, `src/server/agents/orchestrator.ts`                                      |
 
 ## Event rules (CLAUDE.md)
 

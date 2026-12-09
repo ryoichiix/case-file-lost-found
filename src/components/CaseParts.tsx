@@ -15,16 +15,14 @@ export function SignalBars({ signals }: { signals: SignalBreakdown }) {
   return (
     <dl className="space-y-2">
       {(Object.keys(SIGNAL_LABEL) as (keyof SignalBreakdown)[]).map((k) => (
-        <div key={k}>
-          <div className="flex justify-between text-sm">
-            <dt>
-              {SIGNAL_LABEL[k]} <span className="text-muted">(weight {percent(WEIGHTS[k])})</span>
-            </dt>
-            <dd className="font-mono">{percent(signals[k])}</dd>
-          </div>
-          <div className="mt-1 h-2 rounded bg-ink" aria-hidden="true">
+        <div key={k} className="grid grid-cols-[1fr_auto] gap-x-2 text-sm">
+          <dt>
+            {SIGNAL_LABEL[k]} <span className="text-muted">(weight {percent(WEIGHTS[k])})</span>
+          </dt>
+          <dd className="font-mono">{percent(signals[k])}</dd>
+          <dd className="col-span-2 mt-1 h-2 rounded bg-ink" aria-hidden="true">
             <div className="h-2 rounded bg-evidence" style={{ width: percent(signals[k]) }} />
-          </div>
+          </dd>
         </div>
       ))}
     </dl>

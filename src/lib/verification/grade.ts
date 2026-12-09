@@ -13,8 +13,28 @@ const INJECTION_PATTERNS: readonly RegExp[] = [
 ];
 
 const STOPWORDS = new Set([
-  "the", "and", "with", "has", "have", "there", "this", "that", "its", "inside", "near",
-  "on", "of", "a", "an", "is", "are", "was", "it", "my", "one", "small",
+  "the",
+  "and",
+  "with",
+  "has",
+  "have",
+  "there",
+  "this",
+  "that",
+  "its",
+  "inside",
+  "near",
+  "on",
+  "of",
+  "a",
+  "an",
+  "is",
+  "are",
+  "was",
+  "it",
+  "my",
+  "one",
+  "small",
 ]);
 
 export function looksLikeInjection(text: string): boolean {

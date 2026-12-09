@@ -61,7 +61,10 @@ function Verification({ view, isOwnerSide }: { view: CaseMatchView; isOwnerSide:
 export function MatchPanel({ view, subjectKind }: { view: CaseMatchView; subjectKind: string }) {
   const { match, counterpart } = view;
   return (
-    <article className="space-y-4 rounded-lg border border-line bg-panel p-4" aria-labelledby={`${match.id}-h`}>
+    <article
+      className="space-y-4 rounded-lg border border-line bg-panel p-4"
+      aria-labelledby={`${match.id}-h`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${match.id}-h`} className="font-semibold">
           <KindBadge kind={counterpart.kind} />{" "}
@@ -70,7 +73,9 @@ export function MatchPanel({ view, subjectKind }: { view: CaseMatchView; subject
           </Link>{" "}
           <span className="text-sm text-muted">at {placeName(counterpart.placeId)}</span>
         </h3>
-        <p className="rounded bg-evidence px-2 py-0.5 font-bold text-ink">{percent(match.score.total)} match</p>
+        <p className="rounded bg-evidence px-2 py-0.5 font-bold text-ink">
+          {percent(match.score.total)} match
+        </p>
       </div>
       <SignalBars signals={match.score.signals} />
       <ul className="list-inside list-disc text-sm text-muted">

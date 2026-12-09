@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.claude
+coverage
+tests
+.env*
+!.env.example
+KICKOFF_*.md
+*.md
+!README.md

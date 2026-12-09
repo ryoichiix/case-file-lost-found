@@ -62,7 +62,9 @@ export function attributeSimilarity(a: PublicAttributes, b: PublicAttributes): n
   const brandB = b.brand?.toLowerCase().trim();
   const brand = brandA && brandB ? (brandA === brandB ? 1 : 0) : 0.5;
   const marks = lexicalSimilarity(a.distinguishingMarks.join(" "), b.distinguishingMarks.join(" "));
-  return clamp01(0.4 + 0.3 * overlap(a.colours, b.colours) + 0.2 * brand + 0.1 * Math.min(1, marks * 2));
+  return clamp01(
+    0.4 + 0.3 * overlap(a.colours, b.colours) + 0.2 * brand + 0.1 * Math.min(1, marks * 2),
+  );
 }
 
 /**

@@ -1,4 +1,9 @@
-import { combineVerdict, leaksSecret, ruleCheck, type FinalVerdict } from "@/lib/verification/grade";
+import {
+  combineVerdict,
+  leaksSecret,
+  ruleCheck,
+  type FinalVerdict,
+} from "@/lib/verification/grade";
 import type { Report } from "@/lib/types";
 import { gradeOutputSchema, questionsOutputSchema } from "@/lib/validation";
 import { generateJson, untrusted } from "@/server/gemini/json";

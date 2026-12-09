@@ -91,7 +91,8 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
   if (!candidate) return "Rejected: candidate was not returned by search_candidates.";
   if (candidate.score.total < MATCH_THRESHOLD) return "Rejected: score below the match threshold.";
   if (ctx.opened.includes(candidateId)) return "Already opened for this candidate.";
-  if (ctx.opened.length >= MAX_VERIFICATIONS_PER_RUN) return "Rejected: verification limit reached.";
+  if (ctx.opened.length >= MAX_VERIFICATIONS_PER_RUN)
+    return "Rejected: verification limit reached.";
   const other = await ctx.repo.getReport(candidateId);
   if (!other) return "Rejected: candidate no longer exists.";
   const [lost, found] = ctx.subject.kind === "lost" ? [ctx.subject, other] : [other, ctx.subject];
@@ -115,8 +116,18 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
     if (current) await markVerifying(ctx.repo, current, at);
   }
   const pct = Math.round(candidate.score.total * 100);
-  await notify(ctx.repo, lost.id, `Possible match found (${pct}%). Answer ${match.questions.length} ownership questions to claim it.`, at);
-  await notify(ctx.repo, found.id, `A possible owner was found (${pct}%). They are now verifying ownership.`, at);
+  await notify(
+    ctx.repo,
+    lost.id,
+    `Possible match found (${pct}%). Answer ${match.questions.length} ownership questions to claim it.`,
+    at,
+  );
+  await notify(
+    ctx.repo,
+    found.id,
+    `A possible owner was found (${pct}%). They are now verifying ownership.`,
+    at,
+  );
   ctx.opened.push(candidateId);
   return `Opened verification ${match.id} with ${match.questions.length} questions; owner and finder notified.`;
 }

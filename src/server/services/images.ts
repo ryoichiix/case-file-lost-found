@@ -25,7 +25,10 @@ export async function processUpload(
       .resize({ width: MAX_EDGE_PX, height: MAX_EDGE_PX, fit: "inside", withoutEnlargement: true })
       .webp({ quality: 72 })
       .toBuffer();
-    return { ok: true, image: { mimeType: "image/webp", base64: out.toString("base64"), bytes: out.length } };
+    return {
+      ok: true,
+      image: { mimeType: "image/webp", base64: out.toString("base64"), bytes: out.length },
+    };
   } catch {
     return { ok: false, error: "The photo could not be read." };
   }

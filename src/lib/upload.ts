@@ -21,9 +21,7 @@ export function sniffImageType(bytes: Uint8Array): AllowedImageType | null {
   return null;
 }
 
-export type UploadCheck =
-  | { ok: true; type: AllowedImageType }
-  | { ok: false; error: string };
+export type UploadCheck = { ok: true; type: AllowedImageType } | { ok: false; error: string };
 
 export function checkUpload(bytes: Uint8Array): UploadCheck {
   if (bytes.length === 0) return { ok: false, error: "The photo is empty." };

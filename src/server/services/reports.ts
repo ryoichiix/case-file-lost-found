@@ -50,7 +50,11 @@ export async function fileReport(
   };
   const report = { ...draft, embedding: await embedText(describeForMatching(draft)) };
   await repo.saveReport(report);
-  emit({ type: "stage", stage: "investigate", message: "Detective Agent is searching for matches." });
+  emit({
+    type: "stage",
+    stage: "investigate",
+    message: "Detective Agent is searching for matches.",
+  });
   const run = await investigate(repo, report, (step) => emit({ type: "step", step }));
   emit({ type: "done", reportId: id, summary: run.summary, planner: run.planner });
   return report;

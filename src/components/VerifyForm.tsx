@@ -27,7 +27,10 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers }),
       });
-      const body = (await res.json()) as { error?: string; match?: { lastFeedback: string | null } };
+      const body = (await res.json()) as {
+        error?: string;
+        match?: { lastFeedback: string | null };
+      };
       setMessage(body.error ?? body.match?.lastFeedback ?? "Answers recorded.");
       router.refresh();
     } catch {

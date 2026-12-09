@@ -74,9 +74,3 @@ export function suggestHandover(found: Pick<Report, "placeId">, now: Date): Hand
     window: `${fmt.format(start)} – ${endFmt.format(end)} IST`,
   };
 }
-
-/** Mask a contact so a candidate match can show "who" without exposing details. */
-export function maskContact(contact: string): string {
-  if (contact.length <= 4) return "••••";
-  return `${contact.slice(0, 2)}${"•".repeat(Math.min(8, contact.length - 4))}${contact.slice(-2)}`;
-}

@@ -105,7 +105,8 @@ async function runFallback(r: Runner): Promise<void> {
   const qualifying = r.ctx.candidates
     .filter((c) => c.score.total >= MATCH_THRESHOLD)
     .slice(0, MAX_VERIFICATIONS_PER_RUN);
-  for (const c of qualifying) await runTool(r, { name: "open_verification", args: { candidateId: c.id } });
+  for (const c of qualifying)
+    await runTool(r, { name: "open_verification", args: { candidateId: c.id } });
   const summary =
     qualifying.length > 0
       ? `Opened ${qualifying.length} ownership verification(s).`

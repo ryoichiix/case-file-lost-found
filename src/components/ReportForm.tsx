@@ -26,16 +26,21 @@ function Field(props: { id: string; label: string; hint?: string; children: Reac
   );
 }
 
-const EXAMPLES: Record<ReportKind, { title: string; description: string; placeId: string; hidden: string }> = {
+const EXAMPLES: Record<
+  ReportKind,
+  { title: string; description: string; placeId: string; hidden: string }
+> = {
   lost: {
     title: "Silver Titan wristwatch",
-    description: "Silver analogue Titan watch with a metal strap, lost near platform 1 while waiting for a train.",
+    description:
+      "Silver analogue Titan watch with a metal strap, lost near platform 1 while waiting for a train.",
     placeId: "secunderabad-station",
     hidden: "",
   },
   found: {
     title: "Samsung phone in green cover",
-    description: "Black Samsung Galaxy phone in a green silicone cover, found under a seat in the stands.",
+    description:
+      "Black Samsung Galaxy phone in a green silicone cover, found under a seat in the stands.",
     placeId: "gachibowli-stadium",
     hidden: "Lock screen shows a photo of a beach at sunset and the cover has a cracked corner.",
   },
@@ -55,6 +60,128 @@ function PhotoPreview({ url, scanning }: { url: string | null; scanning: boolean
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt="Preview of the photo you selected" className="rounded-md" />
     </div>
+  );
+}
+
+function ItemFields({ kind }: { kind: ReportKind }) {
+  return (
+    <>
+      <Field id="title" label="What is the item?">
+        <input
+          id="title"
+          name="title"
+          required
+          minLength={3}
+          maxLength={80}
+          className={input}
+          placeholder="e.g. Black leather wallet"
+        />
+      </Field>
+      <Field
+        id="description"
+        label="Description"
+        hint="Colour, brand, condition and anything visible."
+      >
+        <textarea
+          id="description"
+          name="description"
+          required
+          minLength={10}
+          maxLength={600}
+          rows={4}
+          className={input}
+          aria-describedby="description-hint"
+        />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          id="placeId"
+          label={kind === "lost" ? "Where did you lose it?" : "Where did you find it?"}
+        >
+          <select id="placeId" name="placeId" required className={input}>
+            {PLACES.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          id="occurredLocal"
+          label={kind === "lost" ? "When did you lose it?" : "When did you find it?"}
+        >
+          <input
+            id="occurredLocal"
+            name="occurredLocal"
+            type="datetime-local"
+            required
+            defaultValue={localNow()}
+            className={input}
+          />
+        </Field>
+      </div>
+    </>
+  );
+}
+
+function PrivateFields(props: {
+  kind: ReportKind;
+  scanning: boolean;
+  preview: string | null;
+  onPhoto: (url: string | null) => void;
+}) {
+  const { kind } = props;
+  return (
+    <>
+      <Field id="photo" label="Photo (optional)" hint="JPEG, PNG or WebP, up to 4 MB.">
+        <input
+          id="photo"
+          name="photo"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          aria-describedby="photo-hint"
+          className={`${input} file:mr-3 file:rounded file:border-0 file:bg-panel-2 file:px-3 file:py-1 file:text-text`}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            props.onPhoto(f ? URL.createObjectURL(f) : null);
+          }}
+        />
+        <PhotoPreview url={props.preview} scanning={props.scanning} />
+      </Field>
+      {kind === "found" ? (
+        <Field
+          id="hiddenDetails"
+          label="Private detail only the owner would know"
+          hint="Never shown publicly. Used to generate ownership questions, e.g. an engraving or what is inside."
+        >
+          <textarea
+            id="hiddenDetails"
+            name="hiddenDetails"
+            required
+            minLength={5}
+            maxLength={300}
+            rows={2}
+            className={input}
+            aria-describedby="hiddenDetails-hint"
+          />
+        </Field>
+      ) : null}
+      <Field
+        id="contact"
+        label="Your contact"
+        hint="Shared with the other party only after ownership is verified."
+      >
+        <input
+          id="contact"
+          name="contact"
+          required
+          minLength={3}
+          maxLength={120}
+          className={input}
+          aria-describedby="contact-hint"
+        />
+      </Field>
+    </>
   );
 }
 
@@ -95,41 +222,25 @@ export function ReportForm({ kind }: { kind: ReportKind }) {
           location metadata before storage.
         </p>
         <input type="hidden" name="kind" value={kind} />
-        <button type="button" onClick={fillExample} className="rounded-md border border-line px-3 py-2 text-sm hover:border-amber">
+        <button
+          type="button"
+          onClick={fillExample}
+          className="rounded-md border border-line px-3 py-2 text-sm hover:border-amber"
+        >
           Fill with a demo example
         </button>
-        <Field id="title" label="What is the item?">
-          <input id="title" name="title" required minLength={3} maxLength={80} className={input} placeholder="e.g. Black leather wallet" />
-        </Field>
-        <Field id="description" label="Description" hint="Colour, brand, condition and anything visible.">
-          <textarea id="description" name="description" required minLength={10} maxLength={600} rows={4} className={input} aria-describedby="description-hint" />
-        </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="placeId" label={kind === "lost" ? "Where did you lose it?" : "Where did you find it?"}>
-            <select id="placeId" name="placeId" required className={input}>
-              {PLACES.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </Field>
-          <Field id="occurredLocal" label={kind === "lost" ? "When did you lose it?" : "When did you find it?"}>
-            <input id="occurredLocal" name="occurredLocal" type="datetime-local" required defaultValue={localNow()} className={input} />
-          </Field>
-        </div>
-        <Field id="photo" label="Photo (optional)" hint="JPEG, PNG or WebP, up to 4 MB.">
-          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint" className={`${input} file:mr-3 file:rounded file:border-0 file:bg-panel-2 file:px-3 file:py-1 file:text-text`}
-            onChange={(e) => { const f = e.target.files?.[0]; setPreview(f ? URL.createObjectURL(f) : null); }} />
-          <PhotoPreview url={preview} scanning={phase === "intake"} />
-        </Field>
-        {kind === "found" ? (
-          <Field id="hiddenDetails" label="Private detail only the owner would know" hint="Never shown publicly. Used to generate ownership questions, e.g. an engraving or what is inside.">
-            <textarea id="hiddenDetails" name="hiddenDetails" required minLength={5} maxLength={300} rows={2} className={input} aria-describedby="hiddenDetails-hint" />
-          </Field>
-        ) : null}
-        <Field id="contact" label="Your contact" hint="Shared with the other party only after ownership is verified.">
-          <input id="contact" name="contact" required minLength={3} maxLength={120} className={input} aria-describedby="contact-hint" />
-        </Field>
-        <button type="submit" disabled={busy} className="rounded-md bg-amber px-5 py-3 font-semibold text-ink hover:bg-paper disabled:opacity-60">
+        <ItemFields kind={kind} />
+        <PrivateFields
+          kind={kind}
+          scanning={phase === "intake"}
+          preview={preview}
+          onPhoto={setPreview}
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-md bg-amber px-5 py-3 font-semibold text-ink hover:bg-paper disabled:opacity-60"
+        >
           {busy ? "Agents at work…" : "File the case"}
         </button>
       </form>
@@ -138,16 +249,28 @@ export function ReportForm({ kind }: { kind: ReportKind }) {
   );
 }
 
-function ProgressPanel(props: { status: string; steps: Parameters<typeof AgentTrace>[0]["steps"]; caseId: string | null }) {
+function ProgressPanel(props: {
+  status: string;
+  steps: Parameters<typeof AgentTrace>[0]["steps"];
+  caseId: string | null;
+}) {
   return (
-    <section aria-labelledby="live-heading" className="rounded-lg border border-line bg-panel/80 p-4">
-      <h2 id="live-heading" className="font-type text-lg text-paper">Live agent trace</h2>
+    <section
+      aria-labelledby="live-heading"
+      className="rounded-lg border border-line bg-panel/80 p-4"
+    >
+      <h2 id="live-heading" className="font-type text-lg text-paper">
+        Live agent trace
+      </h2>
       <p role="status" aria-live="polite" className="my-3 text-sm">
         {props.status || "The trace appears here as soon as you file the case."}
       </p>
       <AgentTrace steps={props.steps} />
       {props.caseId ? (
-        <Link href={`/cases/${props.caseId}`} className="mt-4 inline-block rounded-md bg-evidence px-4 py-2 font-semibold text-ink">
+        <Link
+          href={`/cases/${props.caseId}`}
+          className="mt-4 inline-block rounded-md bg-evidence px-4 py-2 font-semibold text-ink"
+        >
           Open the case file
         </Link>
       ) : null}

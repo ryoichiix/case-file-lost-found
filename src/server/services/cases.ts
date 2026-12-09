@@ -54,6 +54,11 @@ export async function getBoardView(repo: Repository): Promise<BoardView> {
     reports: reports.map(toPublicReport),
     links: matches
       .filter((m) => m.status !== "rejected")
-      .map((m) => ({ lostId: m.lostId, foundId: m.foundId, score: m.score.total, status: m.status })),
+      .map((m) => ({
+        lostId: m.lostId,
+        foundId: m.foundId,
+        score: m.score.total,
+        status: m.status,
+      })),
   };
 }

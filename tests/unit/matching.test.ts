@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { MATCH_THRESHOLD, WEIGHTS, rankCandidates, scoreMatch } from "@/lib/matching/score";
+import {
+  attributeSimilarity,
+  cosineSimilarity,
+  lexicalSimilarity,
+  locationProximity,
+  timePlausibility,
+} from "@/lib/matching/signals";
+import { haversineKm } from "@/lib/geo";
+import type { PublicAttributes, Report } from "@/lib/types";
+
+const attrs = (over: Partial<PublicAttributes> = {}): PublicAttributes => ({
+  category: "phone",
+  colours: ["green", "black"],
+  brand: "Samsung",
+  distinguishingMarks: ["cracked corner"],
+  condition: "good",
+  summary: "Samsung phone in a green cover",
+  altText: "A phone",
+  ...over,
+});
+
+const report = (over: Partial<Report>): Report => ({
+  id: "r1",
+  kind: "lost",
+  title: "Samsung phone",
+  description: "Samsung Galaxy in a green silicone cover",
+  placeId: "gachibowli-stadium",
+  occurredAt: "2026-12-01T10:00:00.000Z",
+  createdAt: "2026-12-01T10:00:00.000Z",
+  imageUrl: null,
+  attributes: attrs(),
+  hiddenDetails: "",
+  contact: "x",
+  status: "reported",
+  timeline: [],
+  embedding: null,
+  ...over,
+});
+
+describe("signals", () => {
+  it("cosine similarity handles identical, orthogonal and degenerate vectors", () => {
+    expect(cosineSimilarity([1, 2, 3], [1, 2, 3])).toBeCloseTo(1);
+    expect(cosineSimilarity([1, 0], [0, 1])).toBe(0);
+    expect(cosineSimilarity([], [])).toBe(0);
+    expect(cosineSimilarity([1, 2], [1])).toBe(0);
+    expect(cosineSimilarity([0, 0], [1, 1])).toBe(0);
+  });
+
+  it("lexical similarity is a Jaccard overlap of content words", () => {
+    expect(lexicalSimilarity("black leather wallet", "black leather wallet")).toBe(1);
+    expect(lexicalSimilarity("red umbrella", "silver watch")).toBe(0);
+    expect(lexicalSimilarity("", "anything")).toBe(0);
+  });
+
+  it("attribute similarity is zero for different categories", () => {
+    expect(attributeSimilarity(attrs(), attrs({ category: "wallet" }))).toBe(0);
+    expect(attributeSimilarity(attrs(), attrs())).toBeGreaterThan(0.9);
+  });
+
+  it("time plausibility rewards a short gap and rejects found-before-lost", () => {
+    const lost = "2026-12-01T10:00:00.000Z";
+    expect(timePlausibility(lost, "2026-12-01T12:00:00.000Z")).toBeGreaterThan(0.99);
+    expect(timePlausibility(lost, "2026-12-08T10:00:00.000Z")).toBeCloseTo(0.5, 1);
+    expect(timePlausibility(lost, "2026-11-30T10:00:00.000Z")).toBe(0);
+    expect(timePlausibility(lost, "2026-12-01T09:00:00.000Z")).toBe(0.8);
+    expect(timePlausibility(lost, "not a date")).toBe(0);
+  });
+
+  it("location proximity decays with distance and handles unknown places", () => {
+    expect(locationProximity("charminar", "charminar")).toBe(1);
+    expect(locationProximity("rgia-airport", "kondapur-library")).toBe(0);
+    expect(locationProximity("charminar", "nowhere")).toBe(0);
+  });
+
+  it("haversine distance is roughly right", () => {
+    const km = haversineKm({ lat: 17.3616, lng: 78.4747 }, { lat: 17.4344, lng: 78.5013 });
+    expect(km).toBeGreaterThan(8);
+    expect(km).toBeLessThan(9);
+  });
+});
+
+describe("scoreMatch", () => {
+  it("weights sum to one", () => {
+    const sum = Object.values(WEIGHTS).reduce((a, b) => a + b, 0);
+    expect(sum).toBeCloseTo(1);
+  });
+
+  it("scores a true pair above the threshold with a full breakdown", () => {
+    const lost = report({});
+    const found = report({ id: "f1", kind: "found", occurredAt: "2026-12-01T14:00:00.000Z" });
+    const score = scoreMatch(lost, found);
+    expect(score.total).toBeGreaterThanOrEqual(MATCH_THRESHOLD);
+    expect(score.reasons.join(" ")).toContain("Same category");
+    expect(Object.keys(score.signals)).toEqual(["semantic", "attributes", "time", "location"]);
+  });
+
+  it("uses embeddings when both sides have them", () => {
+    const lost = report({ embedding: [1, 0, 0] });
+    const found = report({ id: "f1", kind: "found", embedding: [0, 1, 0] });
+    expect(scoreMatch(lost, found).signals.semantic).toBe(0);
+  });
+
+  it("caps the score when categories differ or the timeline is impossible", () => {
+    const lost = report({});
+    const wrongCategory = report({
+      id: "f1",
+      kind: "found",
+      attributes: attrs({ category: "wallet" }),
+    });
+    const tooEarly = report({ id: "f2", kind: "found", occurredAt: "2026-11-20T10:00:00.000Z" });
+    expect(scoreMatch(lost, wrongCategory).total).toBeLessThanOrEqual(0.3);
+    expect(scoreMatch(lost, tooEarly).total).toBeLessThanOrEqual(0.3);
+    expect(scoreMatch(lost, tooEarly).reasons).toContain("Found before it was reported lost.");
+  });
+});
+
+describe("rankCandidates", () => {
+  it("ranks only open reports of the opposite kind, best first", () => {
+    const subject = report({ id: "lost-1" });
+    const good = report({
+      id: "found-good",
+      kind: "found",
+      occurredAt: "2026-12-01T11:00:00.000Z",
+    });
+    const far = report({
+      id: "found-far",
+      kind: "found",
+      placeId: "rgia-airport",
+      occurredAt: "2026-12-01T11:00:00.000Z",
+    });
+    const sameKind = report({ id: "lost-2" });
+    const closed = report({ id: "found-closed", kind: "found", status: "returned" });
+    const ranked = rankCandidates(subject, [far, good, sameKind, closed, subject]);
+    expect(ranked.map((r) => r.id)).toEqual(["found-good", "found-far"]);
+  });
+
+  it("respects the limit", () => {
+    const subject = report({ id: "lost-1" });
+    const pool = ["a", "b", "c", "d"].map((id) => report({ id, kind: "found" }));
+    expect(rankCandidates(subject, pool, 2)).toHaveLength(2);
+  });
+});

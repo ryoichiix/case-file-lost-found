@@ -24,7 +24,9 @@ type Scorable = Pick<
   "attributes" | "description" | "title" | "occurredAt" | "placeId" | "embedding"
 >;
 
-export function describeForMatching(r: Pick<Report, "attributes" | "title" | "description">): string {
+export function describeForMatching(
+  r: Pick<Report, "attributes" | "title" | "description">,
+): string {
   const a = r.attributes;
   return [
     r.title,
@@ -41,7 +43,10 @@ function semanticSignal(lost: Scorable, found: Scorable): number {
   if (lost.embedding && found.embedding) {
     return cosineSimilarity(lost.embedding, found.embedding);
   }
-  return Math.min(1, lexicalSimilarity(describeForMatching(lost), describeForMatching(found)) * 2.5);
+  return Math.min(
+    1,
+    lexicalSimilarity(describeForMatching(lost), describeForMatching(found)) * 2.5,
+  );
 }
 
 function explain(signals: SignalBreakdown, lost: Scorable, found: Scorable): string[] {

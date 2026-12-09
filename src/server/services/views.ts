@@ -9,10 +9,18 @@ export function toPublicReport(report: Report): PublicReport {
   return rest;
 }
 
-const UNLOCKED: ReadonlySet<Match["status"]> = new Set(["verified", "handover-arranged", "returned"]);
+const UNLOCKED: ReadonlySet<Match["status"]> = new Set([
+  "verified",
+  "handover-arranged",
+  "returned",
+]);
 
 /** Contacts are revealed only once ownership has been verified. */
-export function toPublicMatch(match: Match, lost: Report | null, found: Report | null): PublicMatch {
+export function toPublicMatch(
+  match: Match,
+  lost: Report | null,
+  found: Report | null,
+): PublicMatch {
   const unlocked = UNLOCKED.has(match.status) && lost && found;
   return {
     ...match,
