@@ -79,9 +79,15 @@ export class FirestoreRepository implements Repository {
     return snap.docs.map((d) => d.data()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  listReports = () => this.newest<Report>("reports");
-  getReport = (id: string) => this.one<Report>("reports", id);
-  saveReport = (r: Report) => this.put("reports", r.id, r);
+  listReports(): Promise<Report[]> {
+    return this.newest<Report>("reports");
+  }
+  getReport(id: string): Promise<Report | null> {
+    return this.one<Report>("reports", id);
+  }
+  saveReport(report: Report): Promise<void> {
+    return this.put("reports", report.id, report);
+  }
 
   /** Equality filters only, served by Firestore's automatic single-field indexes. */
   async openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]> {
@@ -92,10 +98,18 @@ export class FirestoreRepository implements Repository {
     return snap.docs.map((d) => d.data()).filter((r) => r.status !== "returned");
   }
 
-  listMatches = () => this.newest<Match>("matches");
-  getMatch = (id: string) => this.one<Match>("matches", id);
-  saveMatch = (m: Match) => this.put("matches", m.id, m);
-  deleteMatch = (id: string) => this.remove("matches", id);
+  listMatches(): Promise<Match[]> {
+    return this.newest<Match>("matches");
+  }
+  getMatch(id: string): Promise<Match | null> {
+    return this.one<Match>("matches", id);
+  }
+  saveMatch(match: Match): Promise<void> {
+    return this.put("matches", match.id, match);
+  }
+  deleteMatch(id: string): Promise<void> {
+    return this.remove("matches", id);
+  }
 
   async matchesForReport(reportId: string): Promise<Match[]> {
     const [asLost, asFound] = await Promise.all([
@@ -106,21 +120,35 @@ export class FirestoreRepository implements Repository {
   }
 
   /** Read-check-write in one transaction, so concurrent requests cannot overwrite each other. */
-  updateMatch = (id: string, change: MatchChange) =>
-    this.db.runTransaction(async (tx) => {
+  updateMatch(id: string, change: MatchChange): Promise<Match | null> {
+    return this.db.runTransaction(async (tx) => {
       const ref = this.col<Match>("matches").doc(id);
       const current = (await tx.get(ref)).data();
       const next = current ? change(current) : null;
       if (next) tx.set(ref, next);
       return next;
     });
+  }
 
-  saveRun = (run: AgentRun) => this.put("runs", run.id, run);
-  runsForReport = (reportId: string) => this.where<AgentRun>("runs", "reportId", reportId);
-  addNotification = (n: CaseNotification) => this.put("notifications", n.id, n);
-  notificationsForReport = (reportId: string) =>
-    this.where<CaseNotification>("notifications", "reportId", reportId);
-  deleteNotification = (id: string) => this.remove("notifications", id);
-  saveImage = (id: string, image: StoredImage) => this.put("images", id, image);
-  getImage = (id: string) => this.one<StoredImage>("images", id);
+  saveRun(run: AgentRun): Promise<void> {
+    return this.put("runs", run.id, run);
+  }
+  runsForReport(reportId: string): Promise<AgentRun[]> {
+    return this.where<AgentRun>("runs", "reportId", reportId);
+  }
+  addNotification(notification: CaseNotification): Promise<void> {
+    return this.put("notifications", notification.id, notification);
+  }
+  notificationsForReport(reportId: string): Promise<CaseNotification[]> {
+    return this.where<CaseNotification>("notifications", "reportId", reportId);
+  }
+  deleteNotification(id: string): Promise<void> {
+    return this.remove("notifications", id);
+  }
+  saveImage(id: string, image: StoredImage): Promise<void> {
+    return this.put("images", id, image);
+  }
+  getImage(id: string): Promise<StoredImage | null> {
+    return this.one<StoredImage>("images", id);
+  }
 }

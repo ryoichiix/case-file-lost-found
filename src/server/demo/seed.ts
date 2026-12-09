@@ -115,7 +115,7 @@ function buildRun(match: Match, now: number): AgentRun {
 }
 
 /** Id of the one notification each seeded match starts with. */
-export const seedNoteId = (matchId: string) => `seed-note-${matchId}`;
+export const seedNoteId = (matchId: string): string => `seed-note-${matchId}`;
 
 function buildNotification(match: Match, now: number): CaseNotification {
   return {

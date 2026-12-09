@@ -19,7 +19,7 @@ export const maxDuration = 60;
 const INVALID_ANSWERS = `Provide between 1 and ${LIMITS.answersPerClaim.max} answers of up to ${LIMITS.answer.max} characters.`;
 
 /** Grade a claimant's ownership answers; contacts go only to a claimant who passes. */
-export async function POST(request: Request, ctx: IdContext) {
+export async function POST(request: Request, ctx: IdContext): Promise<Response> {
   if (!answerLimiter.check(clientKey(request))) return tooManyRequests();
   const id = await parseIdParam(ctx);
   if (!id) return jsonError(400, "Invalid id.");

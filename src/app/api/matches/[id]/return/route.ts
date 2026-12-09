@@ -14,7 +14,7 @@ import { confirmReturn } from "@/server/services/matches";
 const NOT_A_PARTICIPANT = "Only the owner, the finder or the verified claimant can confirm.";
 
 /** Confirm the item was returned; the caller must present a participant key. */
-export async function POST(request: Request, ctx: IdContext) {
+export async function POST(request: Request, ctx: IdContext): Promise<Response> {
   if (!actionLimiter.check(clientKey(request))) return tooManyRequests();
   const id = await parseIdParam(ctx);
   if (!id) return jsonError(400, "Invalid id.");

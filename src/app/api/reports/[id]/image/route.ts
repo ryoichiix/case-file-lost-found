@@ -4,7 +4,7 @@ import { jsonError, parseIdParam, withRepository, type IdContext } from "@/serve
 const IMAGE_CACHE = "public, max-age=86400, immutable";
 
 /** Serve a report's stored photo. */
-export async function GET(_request: Request, ctx: IdContext) {
+export async function GET(_request: Request, ctx: IdContext): Promise<Response> {
   const id = await parseIdParam(ctx);
   if (!id) return jsonError(400, "Invalid id.");
   return withRepository(async (repo) => {

@@ -30,6 +30,11 @@ export default defineConfig([
     },
   },
   {
+    // Modules other code depends on must declare their contracts explicitly.
+    files: ["src/lib/**", "src/server/**", "src/app/api/**", "src/proxy.ts"],
+    rules: { "@typescript-eslint/explicit-module-boundary-types": "error" },
+  },
+  {
     // The structured logger is the only place allowed to write to stdout/stderr.
     files: ["src/server/logger.ts"],
     rules: { "no-console": "off" },

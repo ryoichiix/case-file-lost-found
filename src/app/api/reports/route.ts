@@ -39,7 +39,7 @@ async function readImage(form: FormData): Promise<ProcessedImage | null | { erro
  * File a lost or found report. Responds with a stream of newline-delimited JSON
  * progress events so the agent trace appears live while the agents work.
  */
-export async function POST(request: Request) {
+export async function POST(request: Request): Promise<Response> {
   if (!reportLimiter.check(clientKey(request))) return tooManyRequests();
   const form = await request.formData().catch(() => null);
   if (!form) return jsonError(400, "Expected multipart form data.");

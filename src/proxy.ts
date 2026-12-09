@@ -18,7 +18,7 @@ export function buildCsp(nonce: string, isDev: boolean): string {
 }
 
 /** Attach a fresh nonce-based Content Security Policy to every page response. */
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest): NextResponse {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCsp(nonce, process.env.NODE_ENV === "development");
   const requestHeaders = new Headers(request.headers);

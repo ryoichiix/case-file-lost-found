@@ -2,7 +2,7 @@ import { jsonError, jsonOk, parseIdParam, withRepository, type IdContext } from 
 import { getCaseView } from "@/server/services/cases";
 
 /** Everything the case-file page shows for one report, with secrets removed. */
-export async function GET(_request: Request, ctx: IdContext) {
+export async function GET(_request: Request, ctx: IdContext): Promise<Response> {
   const id = await parseIdParam(ctx);
   if (!id) return jsonError(400, "Invalid id.");
   return withRepository(async (repo) => {
