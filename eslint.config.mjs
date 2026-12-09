@@ -23,6 +23,7 @@ export default defineConfig([
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
       eqeqeq: ["error", "always"],
       curly: ["error", "multi-line"],
+      "import/no-duplicates": "error",
       "no-console": "error",
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/no-explicit-any": "error",
@@ -32,7 +33,13 @@ export default defineConfig([
   {
     // Modules other code depends on must declare their contracts explicitly.
     files: ["src/lib/**", "src/server/**", "src/app/api/**", "src/proxy.ts"],
-    rules: { "@typescript-eslint/explicit-module-boundary-types": "error" },
+    rules: {
+      "@typescript-eslint/explicit-module-boundary-types": "error",
+      "@typescript-eslint/explicit-function-return-type": [
+        "error",
+        { allowExpressions: true, allowTypedFunctionExpressions: true },
+      ],
+    },
   },
   {
     // The structured logger is the only place allowed to write to stdout/stderr.

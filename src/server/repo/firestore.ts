@@ -1,4 +1,8 @@
-import { Firestore, type FirestoreDataConverter } from "@google-cloud/firestore";
+import {
+  Firestore,
+  type CollectionReference,
+  type FirestoreDataConverter,
+} from "@google-cloud/firestore";
 import type {
   AgentRun,
   ItemCategory,
@@ -49,7 +53,7 @@ export class FirestoreRepository implements Repository {
    * A typed, environment-namespaced collection (previews never touch production data).
    * Every read goes through the converter, so the app never handles untyped documents.
    */
-  private col<T extends object>(name: string) {
+  private col<T extends object>(name: string): CollectionReference<T> {
     return this.db.collection(`${collectionPrefix()}${name}`).withConverter(converter<T>());
   }
 

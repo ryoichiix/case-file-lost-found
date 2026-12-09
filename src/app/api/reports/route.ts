@@ -53,11 +53,15 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 /** Stream progress events; the report is acknowledged ("saved") only after it is persisted. */
-function streamReport(repo: Repository, input: ReportInput, image: ProcessedImage | null) {
+function streamReport(
+  repo: Repository,
+  input: ReportInput,
+  image: ProcessedImage | null,
+): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const emit = (e: ProgressEvent) => {
+      const emit = (e: ProgressEvent): void => {
         controller.enqueue(encoder.encode(`${JSON.stringify(e)}\n`));
       };
       try {

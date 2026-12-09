@@ -106,7 +106,11 @@ async function askModel(ai: GoogleGenAI, history: Content[]): Promise<FunctionCa
 }
 
 /** Execute the model's tool calls and append their results. Returns true once finished. */
-async function executeCalls(r: Runner, calls: FunctionCall[], history: Content[]) {
+async function executeCalls(
+  r: Runner,
+  calls: FunctionCall[],
+  history: Content[],
+): Promise<boolean> {
   const parts: Part[] = [];
   for (const call of calls) {
     const name = call.name ?? "";

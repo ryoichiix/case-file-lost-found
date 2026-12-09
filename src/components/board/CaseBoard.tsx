@@ -1,6 +1,5 @@
 import { percent } from "@/lib/format";
-import type { PublicReport } from "@/lib/types";
-import type { BoardView } from "@/lib/types";
+import type { PublicReport, BoardView } from "@/lib/types";
 import { ItemCard } from "./ItemCard";
 
 const LINK_STATUS: Record<BoardView["links"][number]["status"], string> = {

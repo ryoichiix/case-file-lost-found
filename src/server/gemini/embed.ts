@@ -7,7 +7,7 @@ const CACHE_LIMIT = 500;
 
 const cache = new Map<string, number[]>();
 
-const prompt = (text: string) => `task: lost and found item matching | text: ${text}`;
+const prompt = (text: string): string => `task: lost and found item matching | text: ${text}`;
 
 function remember(key: string, values: number[]): void {
   if (cache.size >= CACHE_LIMIT) {

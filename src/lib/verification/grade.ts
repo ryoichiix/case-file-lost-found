@@ -141,7 +141,7 @@ export function redactSecret(
   hiddenDetails: string,
 ): PublicAttributes {
   if (!hiddenDetails.trim()) return attributes;
-  const leaks = (text: string) => leaksSecret(text, hiddenDetails);
+  const leaks = (text: string): boolean => leaksSecret(text, hiddenDetails);
   const generic = `${attributes.colours.join(" ")} ${attributes.category}`.trim();
   return {
     ...attributes,

@@ -9,7 +9,12 @@ type ServiceResult<T> = { ok: true; value: T } | { ok: false; status: number; er
 
 type MatchEvent = "verified" | "rejected" | "returned";
 
-async function advanceBoth(repo: Repository, match: Match, to: CaseStatus, note: string) {
+async function advanceBoth(
+  repo: Repository,
+  match: Match,
+  to: CaseStatus,
+  note: string,
+): Promise<void> {
   const at = new Date().toISOString();
   for (const id of [match.lostId, match.foundId]) {
     const report = await repo.getReport(id);
@@ -18,7 +23,12 @@ async function advanceBoth(repo: Repository, match: Match, to: CaseStatus, note:
 }
 
 /** One notification per party per event. Deterministic ids make retries idempotent. */
-async function notifyBoth(repo: Repository, match: Match, event: MatchEvent, message: string) {
+async function notifyBoth(
+  repo: Repository,
+  match: Match,
+  event: MatchEvent,
+  message: string,
+): Promise<void> {
   const at = new Date().toISOString();
   for (const reportId of [match.lostId, match.foundId]) {
     await repo.addNotification({

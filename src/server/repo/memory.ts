@@ -8,7 +8,7 @@ import type {
 } from "@/lib/types";
 import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
 
-const byNewest = <T extends { createdAt: string }>(a: T, b: T) =>
+const byNewest = <T extends { createdAt: string }>(a: T, b: T): number =>
   b.createdAt.localeCompare(a.createdAt);
 
 /** Copies on the way in and out, so callers can never mutate stored state by reference. */

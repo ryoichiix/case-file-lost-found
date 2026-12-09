@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { percent, placeName } from "@/lib/format";
-import type { ReportKind } from "@/lib/types";
-import type { CaseMatchView } from "@/lib/types";
+import type { ReportKind, CaseMatchView } from "@/lib/types";
 import { SignalBars } from "./CaseParts";
 import { KindBadge } from "@/components/shared/KindBadge";
 import { PrivateContacts } from "./PrivateContacts";

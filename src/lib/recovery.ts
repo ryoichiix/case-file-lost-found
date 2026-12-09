@@ -50,7 +50,7 @@ function nextDaylightSlot(now: Date): { start: Date; end: Date } {
   if (local.getUTCHours() >= HANDOVER_END_HOUR - MIN_NOTICE_HOURS) {
     day.setUTCDate(day.getUTCDate() + 1);
   }
-  const toUtc = (hour: number) => new Date(day.getTime() + hour * HOUR_MS - IST_OFFSET_MS);
+  const toUtc = (hour: number): Date => new Date(day.getTime() + hour * HOUR_MS - IST_OFFSET_MS);
   return { start: toUtc(HANDOVER_START_HOUR), end: toUtc(HANDOVER_END_HOUR) };
 }
 

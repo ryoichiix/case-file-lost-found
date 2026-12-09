@@ -90,7 +90,12 @@ export async function searchCandidates(ctx: ToolContext): Promise<string> {
   );
 }
 
-async function notify(repo: Repository, reportId: string, message: string, at: string) {
+async function notify(
+  repo: Repository,
+  reportId: string,
+  message: string,
+  at: string,
+): Promise<void> {
   await repo.addNotification({
     id: `note-${crypto.randomUUID()}`,
     reportId,

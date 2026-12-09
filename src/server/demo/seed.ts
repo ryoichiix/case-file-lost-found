@@ -13,7 +13,8 @@ import { SEED_PAIRS, SEED_REPORTS, type SeedItem, type SeedPair } from "./data";
 
 const STEP_MS = 30 * MINUTE_MS;
 
-const hoursAgo = (now: number, hours: number) => new Date(now - hours * HOUR_MS).toISOString();
+const hoursAgo = (now: number, hours: number): string =>
+  new Date(now - hours * HOUR_MS).toISOString();
 
 /** Timeline up to `status`, one stage every 30 minutes from `start`. */
 function buildTimeline(status: CaseStatus, start: string): CaseEvent[] {

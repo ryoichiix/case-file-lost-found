@@ -86,7 +86,7 @@ export function scoreMatch(lost: Scorable, found: Scorable): MatchScore {
     signals.location * WEIGHTS.location;
   // A different category or an impossible timeline caps the score: never a confident match.
   if (signals.attributes === 0 || signals.time === 0) total = Math.min(total, 0.3);
-  const round = (n: number) => Math.round(n * 1000) / 1000;
+  const round = (n: number): number => Math.round(n * 1000) / 1000;
   return {
     total: round(total),
     signals: {

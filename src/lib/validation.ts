@@ -4,7 +4,8 @@ import { LIMITS } from "@/lib/limits";
 import { DAY_MS } from "@/lib/time";
 import { ITEM_CATEGORIES } from "@/lib/types";
 
-const trimmed = ({ min, max }: { min: number; max: number }) => z.string().trim().min(min).max(max);
+const trimmed = ({ min, max }: { min: number; max: number }): z.ZodString =>
+  z.string().trim().min(min).max(max);
 
 /** Fields of the "report an item" form (the photo is validated separately). */
 export const reportInputSchema = z
