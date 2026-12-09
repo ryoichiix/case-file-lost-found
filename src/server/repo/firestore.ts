@@ -3,6 +3,12 @@ import type { AgentRun, ItemCategory, Match, Notification, Report, ReportKind } 
 import { federatedAuthClient } from "./gcp-auth";
 import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
 
+/** Optional per-environment prefix, e.g. "preview_" for isolated test data. */
+function collectionPrefix(): string {
+  const prefix = process.env.FIRESTORE_COLLECTION_PREFIX ?? "";
+  return /^[a-z_]{0,20}$/.test(prefix) ? prefix : "";
+}
+
 function createFirestore(): Firestore {
   const authClient = federatedAuthClient();
   return new Firestore({
@@ -21,30 +27,31 @@ export class FirestoreRepository implements Repository {
   readonly backend = "firestore" as const;
   private readonly db = createFirestore();
 
+  /** Collections are namespaced per environment, so previews never touch production data. */
+  private col(name: string) {
+    return this.db.collection(`${collectionPrefix()}${name}`);
+  }
+
   private async newest<T>(collection: string): Promise<T[]> {
-    const snap = await this.db
-      .collection(collection)
-      .orderBy("createdAt", "desc")
-      .limit(BOARD_LIMIT)
-      .get();
+    const snap = await this.col(collection).orderBy("createdAt", "desc").limit(BOARD_LIMIT).get();
     return snap.docs.map((d) => d.data() as T);
   }
   private async one<T>(collection: string, id: string): Promise<T | null> {
-    const doc = await this.db.collection(collection).doc(id).get();
+    const doc = await this.col(collection).doc(id).get();
     return doc.exists ? (doc.data() as T) : null;
   }
   private async put(collection: string, id: string, value: object): Promise<void> {
-    await this.db.collection(collection).doc(id).set(value);
+    await this.col(collection).doc(id).set(value);
   }
   private async remove(collection: string, id: string): Promise<void> {
-    await this.db.collection(collection).doc(id).delete();
+    await this.col(collection).doc(id).delete();
   }
   private async where<T extends { createdAt: string }>(
     collection: string,
     field: string,
     value: string,
   ): Promise<T[]> {
-    const snap = await this.db.collection(collection).where(field, "==", value).get();
+    const snap = await this.col(collection).where(field, "==", value).get();
     return snap.docs
       .map((d) => d.data() as T)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -56,8 +63,7 @@ export class FirestoreRepository implements Repository {
 
   /** Equality filters only, served by Firestore's automatic single-field indexes. */
   async openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]> {
-    const snap = await this.db
-      .collection("reports")
+    const snap = await this.col("reports")
       .where("kind", "==", kind)
       .where("attributes.category", "==", category)
       .get();
@@ -80,7 +86,7 @@ export class FirestoreRepository implements Repository {
   /** Read-check-write in one transaction, so concurrent requests cannot overwrite each other. */
   updateMatch = (id: string, change: MatchChange) =>
     this.db.runTransaction(async (tx) => {
-      const ref = this.db.collection("matches").doc(id);
+      const ref = this.col("matches").doc(id);
       const current = (await tx.get(ref)).data() as Match | undefined;
       const next = current ? change(current) : null;
       if (next) tx.set(ref, next);
