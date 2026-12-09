@@ -25,7 +25,7 @@ Put this file in the repo root before starting.
 
 **Security.** Never commit secrets. The Gemini API key lives only in an encrypted Vercel environment variable, never in the repo. Reach Google Cloud (Firestore) keylessly through Workload Identity Federation with Vercel OIDC, never with a service-account key file. Provide `.env.example`. Validate every input with zod (types, length caps). Validate uploads (type allow-list, size cap, magic bytes) and strip EXIF/GPS metadata. Rate-limit routes and cap daily model spend. Treat all user text and image content as untrusted: delimit it, never let it change system instructions, validate model output against a schema. Set security headers (CSP, nosniff, Referrer-Policy, frame protection). Short SECURITY.md.
 
-**Efficiency.** One model call per user action where possible; cache repeat results; stream long output; lazy-load heavy parts; small dependency list; `output: "standalone"` build; compressed, right-sized images. Keep the repo under 10 MB (tiny seed images only).
+**Efficiency.** One model call per user action where possible; cache repeat results; stream long output; lazy-load heavy parts; small dependency list; production builds that work offline (fonts bundled); compressed, right-sized images. Keep the repo under 10 MB (tiny seed images only).
 
 **Testing.** Real tests: Vitest unit tests for matching, scoring, validation and verification-grading logic, plus API-route tests with the model mocked. `npm test` passes. GitHub Actions workflow runs lint, typecheck, test, build.
 
