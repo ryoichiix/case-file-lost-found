@@ -1,4 +1,4 @@
-import type { Match, PublicMatch, PublicReport, Report } from "@/lib/types";
+import type { Contacts, Match, PublicReport, Report } from "@/lib/types";
 
 /** Strip secrets before anything leaves the server. */
 export function toPublicReport(report: Report): PublicReport {
@@ -15,15 +15,15 @@ const UNLOCKED: ReadonlySet<Match["status"]> = new Set([
   "returned",
 ]);
 
-/** Contacts are revealed only once ownership has been verified. */
-export function toPublicMatch(
+/**
+ * Contacts are released only in the response to a successful verification, to the
+ * claimant who passed it. Case pages never include them, so other visitors cannot see them.
+ */
+export function revealContacts(
   match: Match,
   lost: Report | null,
   found: Report | null,
-): PublicMatch {
-  const unlocked = UNLOCKED.has(match.status) && lost && found;
-  return {
-    ...match,
-    contacts: unlocked ? { owner: lost.contact, finder: found.contact } : null,
-  };
+): Contacts | null {
+  if (!UNLOCKED.has(match.status) || !lost || !found) return null;
+  return { owner: lost.contact, finder: found.contact };
 }

@@ -6,6 +6,7 @@ import {
   leaksSecret,
   looksLikeInjection,
   ruleCheck,
+  redactSecret,
   secretKeywords,
 } from "@/lib/verification/grade";
 
@@ -72,5 +73,28 @@ describe("combineVerdict", () => {
   it("falls back to rules alone when the model is unavailable", () => {
     expect(combineVerdict(goodRules, null).passed).toBe(true);
     expect(combineVerdict(weakRules, null).passed).toBe(false);
+  });
+});
+
+describe("redactSecret", () => {
+  const attrs = {
+    category: "wallet" as const,
+    colours: ["black"],
+    brand: null,
+    distinguishingMarks: ["photo of a golden retriever visible", "worn corners"],
+    condition: "good",
+    summary: "Black wallet holding a metro smart card",
+    altText: "A black wallet",
+  };
+
+  it("removes public attributes that would reveal the finder's private detail", () => {
+    const out = redactSecret(attrs, SECRET);
+    expect(out.distinguishingMarks).toEqual(["worn corners"]);
+    expect(out.summary).toBe("A found black wallet.");
+    expect(out.altText).toBe("A black wallet");
+  });
+
+  it("leaves attributes untouched when there is no secret", () => {
+    expect(redactSecret(attrs, "")).toBe(attrs);
   });
 });

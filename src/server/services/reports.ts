@@ -2,6 +2,7 @@ import { describeForMatching } from "@/lib/matching/score";
 import { STATUS_LABEL } from "@/lib/recovery";
 import type { AgentRun, Report, TraceStep } from "@/lib/types";
 import type { ReportInput } from "@/lib/validation";
+import { redactSecret } from "@/lib/verification/grade";
 import { analyseItem } from "@/server/agents/intake";
 import { investigate } from "@/server/agents/orchestrator";
 import { embedText } from "@/server/gemini/embed";
@@ -41,7 +42,10 @@ export async function fileReport(
     occurredAt: new Date(input.occurredAt).toISOString(),
     createdAt: now,
     imageUrl: image ? `/api/reports/${id}/image` : null,
-    attributes: intake.attributes,
+    attributes:
+      input.kind === "found"
+        ? redactSecret(intake.attributes, input.hiddenDetails)
+        : intake.attributes,
     hiddenDetails: input.hiddenDetails,
     contact: input.contact,
     status: "reported",

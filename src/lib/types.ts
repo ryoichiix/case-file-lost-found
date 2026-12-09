@@ -95,9 +95,10 @@ export interface Match {
   createdAt: string;
 }
 
-/** Client-safe match. Contacts are filled in only once verified. */
-export interface PublicMatch extends Match {
-  contacts: { owner: string; finder: string } | null;
+/** Contact details, released only to the claimant who just passed verification. */
+export interface Contacts {
+  owner: string;
+  finder: string;
 }
 
 export interface TraceStep {

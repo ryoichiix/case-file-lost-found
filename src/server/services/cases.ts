@@ -1,10 +1,10 @@
-import type { AgentRun, Notification, PublicMatch, PublicReport } from "@/lib/types";
+import type { AgentRun, Match, Notification, PublicReport } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
 import { DEMO_HINTS } from "@/server/seed";
-import { toPublicMatch, toPublicReport } from "./views";
+import { toPublicReport } from "./views";
 
 export interface CaseMatchView {
-  match: PublicMatch;
+  match: Match;
   counterpart: PublicReport;
   demoHint: string | null;
 }
@@ -27,9 +27,8 @@ export async function getCaseView(repo: Repository, id: string): Promise<CaseVie
     const otherId = m.lostId === id ? m.foundId : m.lostId;
     const other = await repo.getReport(otherId);
     if (!other) continue;
-    const [lost, found] = report.kind === "lost" ? [report, other] : [other, report];
     matches.push({
-      match: toPublicMatch(m, lost, found),
+      match: m,
       counterpart: toPublicReport(other),
       demoHint: DEMO_HINTS[m.id] ?? null,
     });
@@ -44,7 +43,7 @@ export async function getCaseView(repo: Repository, id: string): Promise<CaseVie
 
 export interface BoardView {
   reports: PublicReport[];
-  links: { lostId: string; foundId: string; score: number; status: PublicMatch["status"] }[];
+  links: { lostId: string; foundId: string; score: number; status: Match["status"] }[];
 }
 
 /** Data for the case board: all open reports plus the evidence strings between them. */

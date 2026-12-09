@@ -137,7 +137,7 @@ describe("case view never leaks secrets", () => {
     expect(text).not.toContain("hiddenDetails");
     expect(text).not.toContain("embedding");
     expect(text).not.toContain("Station volunteer desk");
-    expect(JSON.parse(text).matches[0].match.contacts).toBeNull();
+    expect(JSON.parse(text).matches[0].match).not.toHaveProperty("contacts");
   });
 
   it("returns 400 for malformed ids and 404 for unknown cases", async () => {
@@ -165,7 +165,7 @@ describe("ownership verification and recovery", () => {
     ]);
     const body = await res.json();
     expect(body.match.status).toBe("verifying");
-    expect(body.match.contacts).toBeNull();
+    expect(body.contacts).toBeNull();
     expect(fake.generateContent).not.toHaveBeenCalled();
   });
 
@@ -179,7 +179,9 @@ describe("ownership verification and recovery", () => {
     ]);
     const body = await res.json();
     expect(body.match.status).toBe("handover-arranged");
-    expect(body.match.contacts.finder).toContain("Station volunteer desk");
+    expect(body.contacts.finder).toContain("Station volunteer desk");
+    const page = await (await getCase(new Request("http://t"), params("case-l-wallet"))).text();
+    expect(page).not.toContain("Station volunteer desk");
     expect(body.match.handover.placeName).toBe("HITEC City Metro Station");
 
     const closed = await postReturn(

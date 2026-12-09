@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { percent, placeName } from "@/lib/format";
+import type { ReportKind } from "@/lib/types";
 import type { CaseMatchView } from "@/server/services/cases";
 import { SignalBars } from "./CaseParts";
 import { KindBadge } from "./ItemCard";
+import { PrivateContacts } from "./PrivateContacts";
 import { ConfirmReturn, VerifyForm } from "./VerifyForm";
 
 function Recovery({ view }: { view: CaseMatchView }) {
   const { match } = view;
-  if (!match.contacts || !match.handover) return null;
+  if (!match.handover) return null;
   return (
     <div className="space-y-3 rounded-md border border-ok/40 bg-ok/5 p-4">
       <h4 className="font-semibold text-ok">Recovery plan</h4>
@@ -18,11 +20,8 @@ function Recovery({ view }: { view: CaseMatchView }) {
         </dd>
         <dt className="text-muted">When</dt>
         <dd>{match.handover.window}</dd>
-        <dt className="text-muted">Owner</dt>
-        <dd>{match.contacts.owner}</dd>
-        <dt className="text-muted">Finder</dt>
-        <dd>{match.contacts.finder}</dd>
       </dl>
+      <PrivateContacts matchId={match.id} />
       {match.status === "handover-arranged" ? <ConfirmReturn matchId={match.id} /> : null}
     </div>
   );
@@ -43,11 +42,7 @@ function Verification({ view, isOwnerSide }: { view: CaseMatchView; isOwnerSide:
           : "The owner is answering ownership questions built from your private details."}
       </p>
       {view.demoHint ? <p className="text-sm italic text-paper">{view.demoHint}</p> : null}
-      {match.lastFeedback ? (
-        <p className="text-sm" role="alert">
-          {match.lastFeedback}
-        </p>
-      ) : null}
+      {match.lastFeedback ? <p className="text-sm">{match.lastFeedback}</p> : null}
       <VerifyForm
         matchId={match.id}
         questions={match.questions}
@@ -58,7 +53,13 @@ function Verification({ view, isOwnerSide }: { view: CaseMatchView; isOwnerSide:
 }
 
 /** One piece of evidence: the counterpart report, the explainable score and next steps. */
-export function MatchPanel({ view, subjectKind }: { view: CaseMatchView; subjectKind: string }) {
+export function MatchPanel({
+  view,
+  subjectKind,
+}: {
+  view: CaseMatchView;
+  subjectKind: ReportKind;
+}) {
   const { match, counterpart } = view;
   return (
     <article

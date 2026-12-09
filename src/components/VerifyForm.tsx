@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import type { Contacts } from "@/lib/types";
+import { rememberContacts } from "./PrivateContacts";
 
 interface Props {
   matchId: string;
@@ -30,7 +32,9 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
       const body = (await res.json()) as {
         error?: string;
         match?: { lastFeedback: string | null };
+        contacts?: Contacts | null;
       };
+      if (body.contacts) rememberContacts(matchId, body.contacts);
       setMessage(body.error ?? body.match?.lastFeedback ?? "Answers recorded.");
       router.refresh();
     } catch {
@@ -43,7 +47,7 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {questions.map((q, i) => (
-        <div key={q}>
+        <div key={`q${i}`}>
           <label htmlFor={`${matchId}-a${i}`} className="block font-medium">
             {q}
           </label>
@@ -78,12 +82,20 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
 export function ConfirmReturn({ matchId }: { matchId: string }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function confirm() {
-    const res = await fetch(`/api/matches/${matchId}/return`, { method: "POST" });
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    setMessage(body.error ?? "Case closed. Thank you for returning it!");
-    router.refresh();
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/matches/${matchId}/return`, { method: "POST" });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      setMessage(body.error ?? "Case closed. Thank you for returning it!");
+      router.refresh();
+    } catch {
+      setMessage("Network error. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -91,9 +103,10 @@ export function ConfirmReturn({ matchId }: { matchId: string }) {
       <button
         type="button"
         onClick={() => void confirm()}
-        className="rounded-md bg-ok px-4 py-2 font-semibold text-ink hover:bg-paper"
+        disabled={busy}
+        className="rounded-md bg-ok px-4 py-2 font-semibold text-ink hover:bg-paper disabled:opacity-60"
       >
-        Confirm the item was returned
+        {busy ? "Closing the case…" : "Confirm the item was returned"}
       </button>
       <p role="status" aria-live="polite" className="text-sm">
         {message}

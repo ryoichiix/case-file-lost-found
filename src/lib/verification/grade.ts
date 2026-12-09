@@ -1,3 +1,4 @@
+import type { PublicAttributes } from "@/lib/types";
 import { tokenize } from "@/lib/matching/signals";
 
 /** Phrases that try to steer the grader instead of answering the question. */
@@ -123,5 +124,24 @@ export function combineVerdict(
     feedback: passed
       ? "Ownership verified. Contact details and a handover plan are now unlocked."
       : "Those answers did not match the details the finder recorded.",
+  };
+}
+
+/**
+ * The Intake Agent's attributes are public. For a found item, remove anything that
+ * would give away the finder's private detail, so the questions stay meaningful.
+ */
+export function redactSecret(
+  attributes: PublicAttributes,
+  hiddenDetails: string,
+): PublicAttributes {
+  if (!hiddenDetails.trim()) return attributes;
+  const leaks = (text: string) => leaksSecret(text, hiddenDetails);
+  const generic = `${attributes.colours.join(" ")} ${attributes.category}`.trim();
+  return {
+    ...attributes,
+    distinguishingMarks: attributes.distinguishingMarks.filter((m) => !leaks(m)),
+    summary: leaks(attributes.summary) ? `A found ${generic}.` : attributes.summary,
+    altText: leaks(attributes.altText) ? `Photo of a found ${generic}.` : attributes.altText,
   };
 }

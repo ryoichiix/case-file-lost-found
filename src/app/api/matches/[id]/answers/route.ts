@@ -3,7 +3,7 @@ import { answersInputSchema, idSchema } from "@/lib/validation";
 import { answerLimiter, clientKey, jsonError, tooManyRequests } from "@/server/http";
 import { getRepository } from "@/server/repo";
 import { submitAnswers } from "@/server/services/matches";
-import { toPublicMatch } from "@/server/services/views";
+import { revealContacts } from "@/server/services/views";
 
 /** Agent runs make several model calls; allow up to a minute on serverless hosts. */
 export const maxDuration = 60;
@@ -23,7 +23,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     repo.getReport(result.value.foundId),
   ]);
   return NextResponse.json(
-    { match: toPublicMatch(result.value, lost, found) },
+    { match: result.value, contacts: revealContacts(result.value, lost, found) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
