@@ -25,6 +25,14 @@ export const STATUS_LABEL: Record<CaseStatus, string> = {
 /** Wrong answers a claimant may give before the claim is rejected. */
 export const MAX_VERIFICATION_ATTEMPTS = 3;
 
+/** Stages in which a case can still be matched; verified or returned cases are settled. */
+const MATCHABLE: ReadonlySet<CaseStatus> = new Set(["reported", "candidate-found", "verifying"]);
+
+/** True while a case still needs its counterpart (nobody has proven ownership yet). */
+export function isMatchable(status: CaseStatus): boolean {
+  return MATCHABLE.has(status);
+}
+
 /** Status only ever moves forward. */
 export function canAdvance(from: CaseStatus, to: CaseStatus): boolean {
   return STATUS_ORDER.indexOf(to) > STATUS_ORDER.indexOf(from);

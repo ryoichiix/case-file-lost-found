@@ -11,6 +11,7 @@ import type {
   Report,
   ReportKind,
 } from "@/lib/types";
+import { isMatchable } from "@/lib/recovery";
 import { federatedAuthClient } from "./gcp-auth";
 import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
 
@@ -99,7 +100,7 @@ export class FirestoreRepository implements Repository {
       .where("kind", "==", kind)
       .where("attributes.category", "==", category)
       .get();
-    return snap.docs.map((d) => d.data()).filter((r) => r.status !== "returned");
+    return snap.docs.map((d) => d.data()).filter((r) => isMatchable(r.status));
   }
 
   listMatches(): Promise<Match[]> {

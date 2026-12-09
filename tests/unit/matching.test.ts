@@ -116,7 +116,12 @@ describe("rankCandidates", () => {
     });
     const sameKind = makeReport({ id: "lost-2" });
     const closed = makeReport({ id: "found-closed", kind: "found", status: "returned" });
-    const ranked = rankCandidates(subject, [far, good, sameKind, closed, subject]);
+    const handedOver = makeReport({
+      id: "found-settled",
+      kind: "found",
+      status: "handover-arranged",
+    });
+    const ranked = rankCandidates(subject, [far, good, sameKind, closed, handedOver, subject]);
     expect(ranked.map((r) => r.id)).toEqual(["found-good", "found-far"]);
   });
 

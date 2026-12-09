@@ -6,6 +6,7 @@ import type {
   Report,
   ReportKind,
 } from "@/lib/types";
+import { isMatchable } from "@/lib/recovery";
 import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
 
 const byNewest = <T extends { createdAt: string }>(a: T, b: T): number =>
@@ -31,7 +32,7 @@ export class MemoryRepository implements Repository {
   }
   openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]> {
     const open = [...this.reports.values()].filter(
-      (r) => r.kind === kind && r.attributes.category === category && r.status !== "returned",
+      (r) => r.kind === kind && r.attributes.category === category && isMatchable(r.status),
     );
     return copy(open);
   }

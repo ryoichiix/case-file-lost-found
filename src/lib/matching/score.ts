@@ -1,4 +1,5 @@
 import { percent } from "@/lib/format";
+import { isMatchable } from "@/lib/recovery";
 import type { MatchScore, Report, ReportKind, SignalBreakdown } from "@/lib/types";
 import {
   attributeSimilarity,
@@ -121,7 +122,7 @@ export function rankCandidates(
   limit = 3,
 ): RankedCandidate[] {
   return pool
-    .filter((r) => r.kind !== subject.kind && r.id !== subject.id && r.status !== "returned")
+    .filter((r) => r.kind !== subject.kind && r.id !== subject.id && isMatchable(r.status))
     .map((r) => {
       const [lost, found] = orientPair(subject, r);
       return { id: r.id, score: scoreMatch(lost, found) };

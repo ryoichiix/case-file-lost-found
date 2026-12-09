@@ -22,7 +22,8 @@ export interface Repository {
   /** Newest reports for the case board (at most BOARD_LIMIT). */
   listReports(): Promise<Report[]>;
   /**
-   * Every open report of one kind and category, however old. Matching uses this, so an
+   * Every still-matchable report (reported, candidate found or verifying) of one kind and
+   * category, however old. Matching uses this, so an
    * old open case is never pushed out by newer, unrelated reports.
    */
   openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]>;
