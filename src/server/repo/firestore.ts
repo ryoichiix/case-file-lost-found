@@ -13,8 +13,9 @@ function createFirestore(): Firestore {
 }
 
 /**
- * Firestore-backed repository. On Cloud Run it uses Application Default Credentials;
- * elsewhere it uses keyless Workload Identity Federation. No key file is involved.
+ * Firestore-backed repository. On Vercel it authenticates with keyless Workload Identity
+ * Federation; without federation settings it falls back to Application Default Credentials.
+ * No key file is involved.
  */
 export class FirestoreRepository implements Repository {
   readonly backend = "firestore" as const;

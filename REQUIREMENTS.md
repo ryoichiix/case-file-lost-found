@@ -15,20 +15,20 @@ Every explicit requirement from the problem statement and the event rules, mappe
 | R5  | ...using **locations**                          | Haversine distance signal with named campus/city landmarks                                                               | `src/lib/matching/signals.ts`, `src/lib/geo.ts`                                                           |
 | R6  | **Autonomously identify potential matches**     | Detective agent loop (Gemini function calling, bounded steps) runs on every new report                                   | `src/server/agents/orchestrator.ts`                                                                       |
 | R7  | **Verify ownership through relevant questions** | Interrogator: questions generated from finder's hidden details, graded by schema-validated Gemini + rules, attempt limit | `src/server/agents/interrogator.ts`, `src/lib/verification/grade.ts`                                      |
-| R8  | **Notify users**                                | In-app notification centre per case, ARIA live updates                                                                   | `src/components/CaseParts.tsx` (`NotificationList`), `src/server/services/matches.ts`                     |
+| R8  | **Notify users**                                | In-app notification centre per case (ARIA live list) for owner and finder                                                | `src/components/CaseParts.tsx` (`NotificationList`), `src/server/services/matches.ts`                     |
 | R9  | **Facilitate item recovery**                    | Status timeline, contact reveal only after verification, safe public handover point + time                               | `src/lib/recovery.ts`, `src/components/CaseParts.tsx` (`StatusTimeline`), `src/components/MatchPanel.tsx` |
 | R10 | **Agentic workflow**                            | Persisted, visible agent trace of every tool call                                                                        | `src/components/AgentTrace.tsx`, `src/server/agents/orchestrator.ts`                                      |
 
 ## Event rules (CLAUDE.md)
 
-- [ ] Public GitHub repo, single branch `main`, under 10 MB, link ends in `.git`
-- [ ] Public Cloud Run URL, no login, seeded demo data, graceful fallback when a model call fails
-- [ ] LinkedIn post text (LINKEDIN.md) naming the challenge, the solution and the stack
-- [ ] Code quality: TypeScript strict, ESLint + Prettier, no `any`, small functions, clear folders
-- [ ] Security: no secrets, ADC on Cloud Run, `.env.example`, zod on every input, upload allow-list + size cap + magic bytes + EXIF strip, rate limit, daily spend cap, prompt-injection delimiting, schema-validated model output, security headers, non-root container, SECURITY.md
-- [ ] Efficiency: one model call per action where possible, caching, lazy-loading, small deps, `output: "standalone"`, tiny images
-- [ ] Testing: Vitest unit tests (matching, scoring, validation, grading) + API route tests with mocked model; CI runs lint, typecheck, test, build
-- [ ] Accessibility: semantic HTML, labels, visible focus, keyboard, skip link, live regions, AA contrast, alt text, reduced motion, 360px responsive, automated axe check
-- [ ] Google services: Gemini via `@google/genai` (vision, JSON, embeddings, function calling), Cloud Run, Firestore behind a repository interface with in-memory fallback, ADC, Cloud Logging JSON logs, Google Fonts via `next/font`
-- [ ] Model IDs in env vars (`GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`)
-- [ ] README with Evaluation Alignment table, architecture diagram, run/test instructions; SECURITY.md; PROMPTS.md
+- [x] Public GitHub repo, single branch `main`, under 10 MB, link ends in `.git`
+- [x] Public Vercel URL (accepted by the organisers), no login, seeded demo data that restores itself, graceful fallback when a model call fails
+- [x] LinkedIn post text (LINKEDIN.md) naming the challenge, the solution and the stack
+- [x] Code quality: TypeScript strict, ESLint + Prettier, no `any`, small functions, clear folders
+- [x] Security: no secrets, keyless Firestore via Workload Identity Federation, `.env.example`, zod on every input, upload allow-list + size cap + magic bytes + EXIF strip, rate limit, daily spend cap, prompt-injection delimiting, schema-validated model output, security headers, SECURITY.md
+- [x] Efficiency: one model call per action where possible, batched and cached embeddings, streaming progress, small deps, tiny images
+- [x] Testing: Vitest unit tests (matching, scoring, validation, grading) + API route tests with mocked model; CI runs lint, typecheck, test, build
+- [x] Accessibility: semantic HTML, labels, visible focus, keyboard, skip link, live regions, AA contrast, alt text, reduced motion, 360px responsive, automated axe check
+- [x] Google services: Gemini via `@google/genai` (vision, JSON, embeddings, function calling), Firestore behind a repository interface with in-memory fallback, Workload Identity Federation, Cloud Logging JSON logs, Google Fonts via `next/font`
+- [x] Model IDs in env vars (`GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`)
+- [x] README with Evaluation Alignment table, architecture diagram, run/test instructions; SECURITY.md; PROMPTS.md

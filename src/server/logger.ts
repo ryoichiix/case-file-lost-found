@@ -1,8 +1,8 @@
 type Severity = "DEBUG" | "INFO" | "WARNING" | "ERROR";
 
 /**
- * Structured JSON logs on stdout. Cloud Run forwards these to Cloud Logging, which
- * reads `severity` and `message` and indexes every other field.
+ * Structured JSON logs on stdout in the Google Cloud Logging format (`severity`,
+ * `message`, extra fields indexed), readable in Vercel's log viewer and any log drain.
  */
 function write(severity: Severity, message: string, fields: Record<string, unknown> = {}): void {
   if (process.env.NODE_ENV === "test") return;

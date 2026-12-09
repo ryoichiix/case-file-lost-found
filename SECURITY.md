@@ -7,8 +7,7 @@ Case File handles photos of personal belongings, contact details and ownership s
 - No secrets in the repository. `.env*` files are git-ignored; `.env.example` documents every variable with placeholder values only.
 - Firestore is reached **without any key file**:
   - On Vercel, the request's short-lived OIDC token goes through Workload Identity Federation, which accepts only the production environment of this one project. That yields a token for a service account limited to `roles/datastore.user` (`src/server/repo/gcp-auth.ts`).
-  - On Cloud Run, Application Default Credentials are used.
-- The only secret is `GEMINI_API_KEY`, stored as an encrypted Vercel environment variable and never sent to the browser. With `GOOGLE_GENAI_USE_VERTEXAI=true` on Cloud Run, no API key is needed at all (`src/server/gemini/client.ts`).
+- The only secret is `GEMINI_API_KEY`, stored as an encrypted Vercel environment variable and never sent to the browser. Setting `GOOGLE_GENAI_USE_VERTEXAI=true` switches Gemini to Vertex AI with Application Default Credentials, with no API key at all (`src/server/gemini/client.ts`).
 
 ## Input validation
 
@@ -40,9 +39,12 @@ Case File handles photos of personal belongings, contact details and ownership s
 - Per-request nonce Content Security Policy with `strict-dynamic`, `frame-ancestors 'none'`, `object-src 'none'` (`src/proxy.ts`).
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`, HSTS, no `X-Powered-By` (`next.config.ts`).
 
-## Container
+## Hosting
 
-- Multi-stage build, runs as the non-root `node` user, only the standalone output is shipped (`Dockerfile`).
+- Deployed on Vercel over HTTPS only. The Gemini key is an encrypted production environment variable, readable only by server functions.
+- Contacts are never part of a case page. They are released only in the response to a successful verification and kept in that visitor's browser session (`src/components/PrivateContacts.tsx`).
+- Verification attempts are reserved atomically (a Firestore transaction) before grading, so parallel requests cannot exceed the limit (`src/server/repo/firestore.ts`).
+- For found items, public attributes that would reveal the finder's private detail are redacted before storage (`redactSecret` in `src/lib/verification/grade.ts`).
 
 ## Known limitations
 

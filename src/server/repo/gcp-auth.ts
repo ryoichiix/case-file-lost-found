@@ -5,7 +5,7 @@ import { ExternalAccountClient, type BaseExternalAccountClient } from "google-au
  * Keyless Google Cloud credentials for serverless hosts outside Google Cloud.
  * The host's short-lived OIDC token is exchanged through Workload Identity Federation
  * for a service-account access token, so no key file or secret exists anywhere.
- * Returns null when federation is not configured (on Cloud Run, ADC is used instead).
+ * Returns null when federation is not configured, so Application Default Credentials apply.
  */
 export function federatedAuthClient(): BaseExternalAccountClient | null {
   const projectNumber = process.env.GCP_PROJECT_NUMBER;

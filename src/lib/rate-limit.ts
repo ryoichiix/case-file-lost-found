@@ -1,6 +1,6 @@
 /**
- * Fixed-window rate limiter keyed by client. In-memory per instance; with Cloud Run
- * max-instances 3 the effective global limit is at most 3x the configured value.
+ * Fixed-window rate limiter keyed by client. In-memory per serverless instance, so
+ * the effective global limit scales with the number of warm instances.
  */
 export class RateLimiter {
   private readonly hits = new Map<string, { count: number; windowStart: number }>();

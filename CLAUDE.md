@@ -5,11 +5,11 @@ Put this file in the repo root before starting.
 ## Event facts (from the official briefing deck)
 
 - An AI scores the repo on 7 parameters: **Code Quality, Security, Efficiency, Testing, Accessibility, Alignment with the problem statement, Google Services**. The leaderboard is code-assessment scores only, updated live.
-- Top 10 = top scores AND a working Cloud Run link. Then winner + two runners-up.
+- Top 10 = top scores AND a working deployment link. Then winner + two runners-up.
 - **2 attempts maximum. The LATEST score counts, not the best.** Attempt 1 returns an instant score plus what to fix. A rushed Attempt 2 can only hurt: resubmit only when verifiably better.
 - A submission is exactly 3 links. One missing or wrong link invalidates the entry:
   1. **GitHub**: public repo, **ONE branch only**, **under 10 MB**, link **must end in `.git`** (`https://github.com/<user>/<repo>.git`).
-  2. **Cloud Run URL**: public, no login, kept live until winners are announced. **Other hosts (Vercel, Netlify) are NOT accepted.** A broken link in the Top 10 means disqualification.
+  2. **Deployment URL (Vercel)**: public, no login, kept live until winners are announced. The organisers confirmed in person that a Vercel link is accepted for the deployment field, so **Vercel is the deployment target** (this replaces the deck's Cloud Run requirement). A broken link in the Top 10 means disqualification.
   3. **LinkedIn post**: public, names the problem statement, explains how the solution solves it, says what it was built with.
 
 ## What this means for the build
@@ -23,7 +23,7 @@ Put this file in the repo root before starting.
 
 **Code quality.** TypeScript strict, ESLint + Prettier, no `any`, functions under ~50 lines, clear folders (`src/app`, `src/components`, `src/lib`, `src/server`, `tests`), no dead code, no TODOs, no placeholder text, no unused files or dependencies.
 
-**Security.** Never commit secrets. On Cloud Run prefer Vertex AI through the service account (Application Default Credentials, no API key). If an API key is unavoidable, store it in Secret Manager or a Cloud Run env var, never in the repo. Provide `.env.example`. Validate every input with zod (types, length caps). Validate uploads (type allow-list, size cap, magic bytes) and strip EXIF/GPS metadata. Rate-limit routes and cap daily model spend. Treat all user text and image content as untrusted: delimit it, never let it change system instructions, validate model output against a schema. Set security headers (CSP, nosniff, Referrer-Policy, frame protection). Non-root container user. Short SECURITY.md.
+**Security.** Never commit secrets. The Gemini API key lives only in an encrypted Vercel environment variable, never in the repo. Reach Google Cloud (Firestore) keylessly through Workload Identity Federation with Vercel OIDC, never with a service-account key file. Provide `.env.example`. Validate every input with zod (types, length caps). Validate uploads (type allow-list, size cap, magic bytes) and strip EXIF/GPS metadata. Rate-limit routes and cap daily model spend. Treat all user text and image content as untrusted: delimit it, never let it change system instructions, validate model output against a schema. Set security headers (CSP, nosniff, Referrer-Policy, frame protection). Short SECURITY.md.
 
 **Efficiency.** One model call per user action where possible; cache repeat results; stream long output; lazy-load heavy parts; small dependency list; `output: "standalone"` build; compressed, right-sized images. Keep the repo under 10 MB (tiny seed images only).
 
@@ -31,13 +31,14 @@ Put this file in the repo root before starting.
 
 **Accessibility.** Semantic HTML, labelled controls, visible focus, full keyboard use, skip link, ARIA live regions for async status, WCAG AA contrast, alt text on every image, `prefers-reduced-motion` respected, responsive from 360px. Run an automated check (axe or Lighthouse) and fix findings.
 
-**Google services.** Genuinely use: Gemini via the official `@google/genai` SDK (vision, structured JSON output, embeddings, function calling) on Vertex AI or the Developer API; Cloud Run; Firestore for persistence (behind a repository interface with an in-memory fallback); Secret Manager or ADC for credentials; Cloud Logging JSON logs; Google Fonts through `next/font`. Add Maps or other services only if they add real value and need no extra billing. Never guess model IDs from memory: look up the current names in the official docs and keep them in env vars (`GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`).
+**Google services.** Genuinely use: Gemini via the official `@google/genai` SDK (vision, structured JSON output, embeddings, function calling) on the Developer API (Vertex AI optional); Firestore for persistence (behind a repository interface with an in-memory fallback), reached through Workload Identity Federation; Cloud Logging JSON logs; Google Fonts through `next/font`. Add Maps or other services only if they add real value and need no extra billing. Never guess model IDs from memory: look up the current names in the official docs and keep them in env vars (`GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`).
 
-## Deployment rules (Cloud Run)
+## Deployment rules (Vercel)
 
-- Dockerfile: multi-stage, non-root, listens on `$PORT`. Deploy with `gcloud run deploy <service> --source . --region asia-south1 --allow-unauthenticated --max-instances 3`.
-- Deploy a first working version early. The #1 risk is Google Cloud setup (auth, billing, APIs, IAM), so find problems in the first hour, not the last.
-- The live Cloud Run revision must always match repo `main`.
+- Vercel is the deployment target. Deploy with `npx vercel deploy --prod` from `main`. Production URL: https://promptwars-lost-found-two.vercel.app
+- Secrets (`GEMINI_API_KEY`) are set only in the Vercel dashboard or CLI by Rishi; non-secret config lives in Vercel production env vars, documented in `.env.example`.
+- Keep the production deployment stable and live until winners are announced. Only deploy changes that pass lint, typecheck, tests and build, and smoke-test the live URL after every deploy.
+- The live production deployment must always match repo `main`.
 
 ## Git rules
 
