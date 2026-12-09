@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { PLACE_IDS } from "@/lib/places";
+import { DAY_MS } from "@/lib/time";
 import { ITEM_CATEGORIES } from "@/lib/types";
 
-const DAY_MS = 86_400_000;
 const MAX_REPORT_AGE_DAYS = 60;
 
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);

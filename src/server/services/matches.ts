@@ -5,8 +5,7 @@ import { hashKey, keyMatches, newAccessKey } from "@/server/access";
 import { gradeAnswers } from "@/server/agents/interrogator";
 import type { MatchChange, Repository } from "@/server/repo/types";
 
-export type ServiceResult<T> =
-  { ok: true; value: T } | { ok: false; status: number; error: string };
+type ServiceResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
 type MatchEvent = "verified" | "rejected" | "returned";
 
@@ -33,7 +32,7 @@ async function notifyBoth(repo: Repository, match: Match, event: MatchEvent, mes
 }
 
 /** Use up one attempt, only while the match is still awaiting verification. */
-export const reserveAttempt: MatchChange = (m) =>
+const reserveAttempt: MatchChange = (m) =>
   m.status === "verifying" && m.attemptsUsed < m.maxAttempts
     ? { ...m, attemptsUsed: m.attemptsUsed + 1 }
     : null;
@@ -42,7 +41,7 @@ export const reserveAttempt: MatchChange = (m) =>
  * Apply a grading result. Guarded: a result that arrives after the match was already
  * decided (verified or rejected by a concurrent request) changes nothing.
  */
-export function applyVerdict(
+function applyVerdict(
   verdict: FinalVerdict,
   handover: Handover | null,
   claimKeyHash: string,
@@ -71,7 +70,7 @@ export function applyVerdict(
 }
 
 /** Close the case, only from the handover-arranged state. */
-export const markReturned: MatchChange = (m) =>
+const markReturned: MatchChange = (m) =>
   m.status === "handover-arranged" ? { ...m, status: "returned" } : null;
 
 async function onVerified(repo: Repository, match: Match): Promise<void> {
@@ -88,7 +87,7 @@ async function onVerified(repo: Repository, match: Match): Promise<void> {
   );
 }
 
-export interface AnswerOutcome {
+interface AnswerOutcome {
   match: Match;
   /** Returned once, only to the claimant whose answers passed. */
   claimKey: string | null;

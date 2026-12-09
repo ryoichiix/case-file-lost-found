@@ -1,11 +1,17 @@
-import { STATUS_LABEL, STATUS_ORDER, suggestHandover } from "@/lib/recovery";
+import {
+  MAX_VERIFICATION_ATTEMPTS,
+  STATUS_LABEL,
+  STATUS_ORDER,
+  suggestHandover,
+} from "@/lib/recovery";
+import { percent } from "@/lib/format";
 import { scoreMatch } from "@/lib/matching/score";
+import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 import type { AgentRun, CaseStatus, CaseEvent, Match, Notification, Report } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
 import { SEED_PAIRS, SEED_REPORTS, type SeedItem, type SeedPair } from "./data";
 
-const HOUR_MS = 3_600_000;
-const STEP_MS = 30 * 60_000;
+const STEP_MS = 30 * MINUTE_MS;
 
 const hoursAgo = (now: number, hours: number) => new Date(now - hours * HOUR_MS).toISOString();
 
@@ -66,7 +72,7 @@ function buildMatch(pair: SeedPair, reports: ReadonlyMap<string, Report>, now: n
     status: pair.status,
     questions: pair.questions,
     attemptsUsed: verified ? 1 : 0,
-    maxAttempts: 3,
+    maxAttempts: MAX_VERIFICATION_ATTEMPTS,
     lastFeedback: verified ? "Ownership verified." : null,
     handover: verified ? suggestHandover(found, new Date(now)) : null,
     createdAt: found.createdAt,
@@ -81,7 +87,7 @@ function buildRun(match: Match, now: number): AgentRun {
     reportId: match.foundId,
     planner: "demo",
     createdAt: at,
-    summary: `Matched ${match.foundId} to ${match.lostId} at ${Math.round(match.score.total * 100)}% and opened ownership verification.`,
+    summary: `Matched ${match.foundId} to ${match.lostId} at ${percent(match.score.total)} and opened ownership verification.`,
     steps: [
       {
         step: 1,
@@ -112,11 +118,10 @@ function buildRun(match: Match, now: number): AgentRun {
 export const seedNoteId = (matchId: string) => `seed-note-${matchId}`;
 
 function buildNotification(match: Match, now: number): Notification {
-  const pct = Math.round(match.score.total * 100);
   return {
     id: seedNoteId(match.id),
     reportId: match.lostId,
-    message: `A found item matches your report (${pct.toString()}% confidence). Answer the ownership questions to unlock the handover.`,
+    message: `A found item matches your report (${percent(match.score.total)} confidence). Answer the ownership questions to unlock the handover.`,
     createdAt: new Date(now).toISOString(),
     read: false,
   };

@@ -1,3 +1,4 @@
+import { MINUTE_MS } from "@/lib/time";
 import { errorMessage, log } from "@/server/logger";
 import { demoNeedsReset, restoreDemo } from "@/server/demo/reset";
 import { seedRepository } from "@/server/demo/seed";
@@ -6,7 +7,7 @@ import { MemoryRepository } from "./memory";
 import type { Repository } from "./types";
 
 /** How often a warm instance re-checks that the seeded demo is still usable. */
-const DEMO_CHECK_INTERVAL_MS = 10 * 60_000;
+const DEMO_CHECK_INTERVAL_MS = 10 * MINUTE_MS;
 
 interface Holder {
   repo?: Promise<Repository>;

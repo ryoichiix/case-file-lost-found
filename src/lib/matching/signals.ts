@@ -1,8 +1,8 @@
 import { haversineKm } from "@/lib/geo";
 import { getPlace } from "@/lib/places";
+import { HOUR_MS } from "@/lib/time";
 import type { PublicAttributes } from "@/lib/types";
 
-const HOUR_MS = 3_600_000;
 /** Items are rarely handed in more than two weeks after being lost. */
 const TIME_HORIZON_HOURS = 14 * 24;
 /** Allow small clock/entry error: a "found" time slightly before "lost" is tolerated. */

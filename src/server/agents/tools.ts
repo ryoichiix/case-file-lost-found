@@ -4,7 +4,8 @@ import {
   rankCandidates,
   type RankedCandidate,
 } from "@/lib/matching/score";
-import { advance } from "@/lib/recovery";
+import { percent } from "@/lib/format";
+import { advance, MAX_VERIFICATION_ATTEMPTS } from "@/lib/recovery";
 import type { Match, Report } from "@/lib/types";
 import { embedTexts } from "@/server/gemini/embed";
 import type { Repository } from "@/server/repo/types";
@@ -119,7 +120,7 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
     status: "verifying",
     questions: await generateQuestions(lost, found),
     attemptsUsed: 0,
-    maxAttempts: 3,
+    maxAttempts: MAX_VERIFICATION_ATTEMPTS,
     lastFeedback: null,
     handover: null,
     createdAt: at,
@@ -130,17 +131,17 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
     const current = await ctx.repo.getReport(id);
     if (current) await markVerifying(ctx.repo, current, at);
   }
-  const pct = Math.round(candidate.score.total * 100);
+  const pct = percent(candidate.score.total);
   await notify(
     ctx.repo,
     lost.id,
-    `Possible match found (${pct}%). Answer ${match.questions.length} ownership questions to claim it.`,
+    `Possible match found (${pct}). Answer ${match.questions.length} ownership questions to claim it.`,
     at,
   );
   await notify(
     ctx.repo,
     found.id,
-    `A possible owner was found (${pct}%). They are now verifying ownership.`,
+    `A possible owner was found (${pct}). They are now verifying ownership.`,
     at,
   );
   ctx.opened.push(candidateId);

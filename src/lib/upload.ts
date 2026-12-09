@@ -1,6 +1,6 @@
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
-export type AllowedImageType = "image/jpeg" | "image/png" | "image/webp";
+type AllowedImageType = "image/jpeg" | "image/png" | "image/webp";
 
 interface Signature {
   type: AllowedImageType;
@@ -34,7 +34,7 @@ export function sniffImageType(data: Uint8Array): AllowedImageType | null {
   return match?.type ?? null;
 }
 
-export type UploadCheck = { ok: true; type: AllowedImageType } | { ok: false; error: string };
+type UploadCheck = { ok: true; type: AllowedImageType } | { ok: false; error: string };
 
 /** Validate an upload's size and real type before any processing. */
 export function checkUpload(bytes: Uint8Array): UploadCheck {

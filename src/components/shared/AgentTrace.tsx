@@ -1,3 +1,4 @@
+import { percent } from "@/lib/format";
 import type { TraceStep } from "@/lib/types";
 
 const TOOL_LABEL: Record<string, string> = {
@@ -10,7 +11,7 @@ function prettyOutput(output: string): string {
   if (!output.startsWith("[")) return output;
   try {
     const rows = JSON.parse(output) as { candidateId: string; total: number }[];
-    return rows.map((r) => `${r.candidateId}: ${Math.round(r.total * 100)}%`).join(" · ");
+    return rows.map((r) => `${r.candidateId}: ${percent(r.total)}`).join(" · ");
   } catch {
     return output;
   }

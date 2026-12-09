@@ -1,15 +1,16 @@
+import { DAY_MS, MINUTE_MS } from "@/lib/time";
 import type { CaseStatus, Report } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
 import { SEED_PAIRS, SEED_REPORTS } from "./data";
 import { seedNoteId, seedRepository } from "./seed";
 
-const DEMO_MAX_AGE_MS = 2 * 86_400_000;
+const DEMO_MAX_AGE_MS = 2 * DAY_MS;
 const SEED_IDS: ReadonlySet<string> = new Set(SEED_REPORTS.map((s) => s.id));
 const SEED_MATCH_IDS: ReadonlySet<string> = new Set(SEED_PAIRS.map((p) => p.matchId));
 const SEED_NOTE_IDS: ReadonlySet<string> = new Set(SEED_PAIRS.map((p) => seedNoteId(p.matchId)));
 
 /** A visitor walking through a demo case is never interrupted: reset only after a quiet period. */
-const DEMO_IDLE_MS = 30 * 60_000;
+const DEMO_IDLE_MS = 30 * MINUTE_MS;
 
 /** Seed cases a visitor can walk through, and the status each starts in. */
 const DEMO_START: readonly (readonly [string, CaseStatus])[] = [

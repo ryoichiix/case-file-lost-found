@@ -20,11 +20,11 @@ import {
   type ToolContext,
 } from "./tools";
 
-export const MAX_AGENT_STEPS = 8;
+const MAX_AGENT_STEPS = 8;
 /** Hand over to the deterministic planner after this long, well inside serverless limits. */
-export const AGENT_DEADLINE_MS = 25_000;
+const AGENT_DEADLINE_MS = 25_000;
 
-export const DETECTIVE_SYSTEM = `You are the Detective Agent of a lost-and-found service.
+const DETECTIVE_SYSTEM = `You are the Detective Agent of a lost-and-found service.
 A new report has been filed. Your job: find the item's counterpart and start ownership verification.
 Procedure: call search_candidates, then call open_verification for each candidate whose total
 score is at least ${MATCH_THRESHOLD} (at most ${MAX_VERIFICATIONS_PER_RUN}), then call finish.

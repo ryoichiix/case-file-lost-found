@@ -1,7 +1,7 @@
 import { errorMessage, log } from "@/server/logger";
 import { MODEL_TIMEOUT_MS, consumeModelBudget, getGemini, models } from "./client";
 
-export const EMBEDDING_DIMENSIONS = 768;
+const EMBEDDING_DIMENSIONS = 768;
 const MAX_BATCH = 50;
 const CACHE_LIMIT = 500;
 

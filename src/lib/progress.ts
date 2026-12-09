@@ -41,7 +41,7 @@ export function isProgressEvent(value: unknown): value is ProgressEvent {
   return REQUIRED_FIELDS[type].every((key) => stringField(value, key) !== null);
 }
 
-export type Phase = "idle" | "intake" | "investigate" | "done" | "error";
+type Phase = "idle" | "intake" | "investigate" | "done" | "error";
 
 export interface ProgressState {
   phase: Phase;

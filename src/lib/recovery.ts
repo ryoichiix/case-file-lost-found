@@ -1,4 +1,6 @@
+import { DAY_AND_TIME, TIME_ONLY } from "@/lib/format";
 import { getPlace } from "@/lib/places";
+import { HOUR_MS, IST_OFFSET_MS } from "@/lib/time";
 import type { CaseEvent, CaseStatus, Handover, Report } from "@/lib/types";
 
 /** Ordered recovery stages shown on every case timeline. */
@@ -20,6 +22,9 @@ export const STATUS_LABEL: Record<CaseStatus, string> = {
   returned: "Returned to owner",
 };
 
+/** Wrong answers a claimant may give before the claim is rejected. */
+export const MAX_VERIFICATION_ATTEMPTS = 3;
+
 /** Status only ever moves forward. */
 export function canAdvance(from: CaseStatus, to: CaseStatus): boolean {
   return STATUS_ORDER.indexOf(to) > STATUS_ORDER.indexOf(from);
@@ -35,15 +40,17 @@ export function advance(report: Report, to: CaseStatus, note: string, at: string
 /** Daylight hours only: handovers are suggested between 10:00 and 18:00 local time. */
 const HANDOVER_START_HOUR = 10;
 const HANDOVER_END_HOUR = 18;
-const IST_OFFSET_MINUTES = 330;
+/** Always give at least this much notice before a handover window starts. */
+const MIN_NOTICE_HOURS = 4;
 
 function nextDaylightSlot(now: Date): { start: Date; end: Date } {
-  const local = new Date(now.getTime() + IST_OFFSET_MINUTES * 60_000);
+  const local = new Date(now.getTime() + IST_OFFSET_MS);
   const day = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()));
-  // Always give at least a few hours' notice; roll to tomorrow after 14:00.
-  if (local.getUTCHours() >= HANDOVER_END_HOUR - 4) day.setUTCDate(day.getUTCDate() + 1);
-  const toUtc = (hour: number) =>
-    new Date(day.getTime() + hour * 3_600_000 - IST_OFFSET_MINUTES * 60_000);
+  // Too late today to give enough notice: offer tomorrow's window.
+  if (local.getUTCHours() >= HANDOVER_END_HOUR - MIN_NOTICE_HOURS) {
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  const toUtc = (hour: number) => new Date(day.getTime() + hour * HOUR_MS - IST_OFFSET_MS);
   return { start: toUtc(HANDOVER_START_HOUR), end: toUtc(HANDOVER_END_HOUR) };
 }
 
@@ -55,23 +62,10 @@ export function suggestHandover(found: Pick<Report, "placeId">, now: Date): Hand
   const place = getPlace(found.placeId);
   if (!place) return null;
   const { start, end } = nextDaylightSlot(now);
-  const fmt = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  const endFmt = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    hour: "numeric",
-    minute: "2-digit",
-  });
   return {
     placeId: place.id,
     placeName: place.name,
     spot: place.safeHandover,
-    window: `${fmt.format(start)} – ${endFmt.format(end)} IST`,
+    window: `${DAY_AND_TIME.format(start)} – ${TIME_ONLY.format(end)} IST`,
   };
 }

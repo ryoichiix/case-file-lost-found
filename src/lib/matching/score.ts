@@ -1,3 +1,4 @@
+import { percent } from "@/lib/format";
 import type { MatchScore, Report, SignalBreakdown } from "@/lib/types";
 import {
   attributeSimilarity,
@@ -66,7 +67,7 @@ function explain(signals: SignalBreakdown, lost: Scorable, found: Scorable): str
   const km = distanceKm(lost.placeId, found.placeId);
   if (km !== null) reasons.push(`Locations are ${km.toFixed(1)} km apart.`);
   if (signals.time === 0) reasons.push("Found before it was reported lost.");
-  else reasons.push(`Timing plausibility ${Math.round(signals.time * 100)}%.`);
+  else reasons.push(`Timing plausibility ${percent(signals.time)}.`);
   return reasons;
 }
 

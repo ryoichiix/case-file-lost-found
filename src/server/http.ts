@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { RateLimiter } from "@/lib/rate-limit";
+import { MINUTE_MS } from "@/lib/time";
 import { getRepository, StorageUnavailableError } from "@/server/repo";
 import type { Repository } from "@/server/repo/types";
 
 /** Report filing triggers model calls, so it gets the tightest limit. */
-export const reportLimiter = new RateLimiter(6, 60_000);
-export const answerLimiter = new RateLimiter(10, 60_000);
-export const actionLimiter = new RateLimiter(30, 60_000);
+export const reportLimiter = new RateLimiter(6, MINUTE_MS);
+export const answerLimiter = new RateLimiter(10, MINUTE_MS);
+export const actionLimiter = new RateLimiter(30, MINUTE_MS);
 
 /**
  * Client identity for rate limiting. Prefers headers set by the hosting edge

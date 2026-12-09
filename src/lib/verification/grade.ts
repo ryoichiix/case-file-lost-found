@@ -75,12 +75,12 @@ export function isShotgunAnswer(answer: string): boolean {
  * Precision guard: a long dump of words can hit the secret's keywords by chance.
  * Real answers are short relative to the details they describe.
  */
-export function isKeywordStuffed(hiddenDetails: string, answerText: string): boolean {
+function isKeywordStuffed(hiddenDetails: string, answerText: string): boolean {
   const allowed = 4 * Math.max(3, secretKeywords(hiddenDetails).length) + 12;
   return tokenize(answerText).size > allowed;
 }
 
-export interface RuleCheck {
+interface RuleCheck {
   ok: boolean;
   recall: number;
   reason: string | null;
@@ -102,9 +102,9 @@ export function ruleCheck(hiddenDetails: string, answers: readonly string[]): Ru
 }
 
 /** Recall needed to pass on rules alone (used when the model is unavailable). */
-export const RULE_ONLY_PASS_RECALL = 0.5;
+const RULE_ONLY_PASS_RECALL = 0.5;
 /** Minimum recall that must back up a model "pass" verdict. */
-export const MODEL_PASS_MIN_RECALL = 0.2;
+const MODEL_PASS_MIN_RECALL = 0.2;
 
 export interface FinalVerdict {
   passed: boolean;
