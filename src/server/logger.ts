@@ -1,10 +1,11 @@
-type Severity = "DEBUG" | "INFO" | "WARNING" | "ERROR";
+type Severity = "INFO" | "WARNING" | "ERROR";
+type Fields = Record<string, unknown>;
 
 /**
  * Structured JSON logs on stdout in the Google Cloud Logging format (`severity`,
  * `message`, extra fields indexed), readable in Vercel's log viewer and any log drain.
  */
-function write(severity: Severity, message: string, fields: Record<string, unknown> = {}): void {
+function write(severity: Severity, message: string, fields: Fields = {}): void {
   if (process.env.NODE_ENV === "test") return;
   const entry = { severity, message, time: new Date().toISOString(), ...fields };
   const line = JSON.stringify(entry);
@@ -12,8 +13,7 @@ function write(severity: Severity, message: string, fields: Record<string, unkno
   else console.log(line);
 }
 
-type Fields = Record<string, unknown>;
-
+/** Structured logger; the only module allowed to write to stdout/stderr. */
 export const log = {
   info(message: string, fields?: Fields): void {
     write("INFO", message, fields);

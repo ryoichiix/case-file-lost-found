@@ -69,8 +69,9 @@ export const PLACES: readonly Place[] = [
     lng: 78.4294,
     safeHandover: "Airport lost property office, arrivals hall",
   },
-] as const;
+];
 
+/** Place ids as the non-empty tuple `z.enum` requires (PLACES is a non-empty literal list). */
 export const PLACE_IDS = PLACES.map((p) => p.id) as [string, ...string[]];
 
 /** Look up a named place by id. */

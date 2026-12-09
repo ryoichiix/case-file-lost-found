@@ -6,8 +6,6 @@ const firestore = vi.hoisted(() => ({ up: false, constructed: 0 }));
 vi.mock("@/server/repo/firestore", async () => {
   const { MemoryRepository } = await import("@/server/repo/memory");
   class FakeFirestore extends MemoryRepository {
-    // Mirrors the real backend name so the health check reports it.
-    override readonly backend = "memory" as const;
     constructor() {
       super();
       firestore.constructed++;

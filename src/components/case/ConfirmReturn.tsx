@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useBrowserValue } from "@/components/shared/useBrowserValue";
 import { participantKeys } from "@/components/shared/participantKeys";
+import { stringField } from "@/lib/guards";
 
 interface Props {
   matchId: string;
@@ -29,8 +30,9 @@ export function ConfirmReturn({ matchId, lostId, foundId }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ keys: keys.split(" ") }),
       });
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setMessage(body.error ?? "Case closed. Thank you for returning it!");
+      const body: unknown = await res.json().catch(() => null);
+      const error = res.ok ? null : (stringField(body, "error") ?? "The case could not be closed.");
+      setMessage(error ?? "Case closed. Thank you for returning it!");
       router.refresh();
     } catch {
       setMessage("Network error. Please try again.");

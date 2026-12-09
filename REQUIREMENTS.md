@@ -27,7 +27,7 @@ Every explicit requirement from the problem statement and the event rules, mappe
 - [x] Code quality: TypeScript strict, ESLint + Prettier, no `any`, small functions, clear folders
 - [x] Security: no secrets, keyless Firestore via Workload Identity Federation, `.env.example`, zod on every input, upload allow-list + size cap + magic bytes + EXIF strip, rate limit, daily spend cap, prompt-injection delimiting, schema-validated model output, security headers, SECURITY.md
 - [x] Efficiency: one model call per action where possible, batched and cached embeddings, streaming progress, small deps, tiny images
-- [x] Testing: Vitest unit tests (matching, scoring, validation, grading) + API route tests with mocked model; CI runs lint, typecheck, test, build
+- [x] Testing: Vitest unit tests (matching, scoring, validation, grading) + API route tests with mocked model; component tests, coverage thresholds; CI runs lint, typecheck, format, tests with coverage, build
 - [x] Accessibility: semantic HTML, labels, visible focus, keyboard, skip link, live regions, AA contrast, alt text, reduced motion, 360px responsive, automated axe check
 - [x] Google services: Gemini via `@google/genai` (vision, JSON, embeddings, function calling), Firestore behind a repository interface with in-memory fallback, Workload Identity Federation, Cloud Logging JSON logs, Google Fonts (Inter, Special Elite) self-hosted via `next/font/local`
 - [x] Model IDs in env vars (`GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`)

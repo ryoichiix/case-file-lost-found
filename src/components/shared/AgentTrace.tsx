@@ -1,4 +1,5 @@
 import { percent } from "@/lib/format";
+import { isRecord, parseJson, stringField } from "@/lib/guards";
 import type { TraceStep } from "@/lib/types";
 
 const TOOL_LABEL: Record<string, string> = {
@@ -7,14 +8,19 @@ const TOOL_LABEL: Record<string, string> = {
   finish: "Closed investigation",
 };
 
+/** "case-f-1: 95%" for one candidate row of a search_candidates result, else null. */
+function candidateLine(row: unknown): string | null {
+  const id = stringField(row, "candidateId");
+  const total = isRecord(row) ? row.total : null;
+  return id !== null && typeof total === "number" ? `${id}: ${percent(total)}` : null;
+}
+
+/** Candidate lists become a readable summary; anything else is shown as written. */
 function prettyOutput(output: string): string {
-  if (!output.startsWith("[")) return output;
-  try {
-    const rows = JSON.parse(output) as { candidateId: string; total: number }[];
-    return rows.map((r) => `${r.candidateId}: ${percent(r.total)}`).join(" · ");
-  } catch {
-    return output;
-  }
+  const rows = output.startsWith("[") ? parseJson(output) : null;
+  if (!Array.isArray(rows)) return output;
+  const lines = rows.map(candidateLine);
+  return lines.every((l) => l !== null) ? lines.join(" · ") : output;
 }
 
 /** The agent's audit trail: every tool call, its input and its result. */

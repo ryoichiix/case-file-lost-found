@@ -1,9 +1,9 @@
-import type { CaseStatus, ItemCategory, MatchStatus } from "@/lib/types";
+import type { CaseStatus, ItemCategory, MatchStatus, ReportKind } from "@/lib/types";
 
 /** One fictional demo report. Contacts are labelled "(demo)" and reach nobody. */
 export interface SeedItem {
   id: string;
-  kind: "lost" | "found";
+  kind: ReportKind;
   title: string;
   description: string;
   placeId: string;

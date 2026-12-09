@@ -10,11 +10,19 @@ const SIGNAL_LABEL: Record<keyof SignalBreakdown, string> = {
   location: "Location proximity",
 };
 
+/** Signals in display order (typed, so no cast is needed when iterating). */
+const SIGNAL_KEYS: readonly (keyof SignalBreakdown)[] = [
+  "semantic",
+  "attributes",
+  "time",
+  "location",
+];
+
 /** Per-signal breakdown of a match score, as labelled meters with numbers. */
 export function SignalBars({ signals }: { signals: SignalBreakdown }) {
   return (
     <dl className="space-y-2">
-      {(Object.keys(SIGNAL_LABEL) as (keyof SignalBreakdown)[]).map((k) => (
+      {SIGNAL_KEYS.map((k) => (
         <div key={k} className="grid grid-cols-[1fr_auto] gap-x-2 text-sm">
           <dt>
             {SIGNAL_LABEL[k]} <span className="text-muted">(weight {percent(WEIGHTS[k])})</span>

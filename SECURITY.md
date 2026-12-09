@@ -12,7 +12,7 @@ Case File handles photos of personal belongings, contact details and ownership s
 ## Input validation
 
 - Every API input is validated with zod: types, enums, length caps, date window, id format (`src/lib/validation.ts`).
-- Uploads: 4 MB cap, type allow-list (JPEG, PNG, WebP) decided by magic bytes rather than the declared MIME type, pixel limit against decompression bombs (`src/lib/upload.ts`).
+- Uploads: 4 MB cap, type allow-list (JPEG, PNG, WebP) decided by magic bytes rather than the declared MIME type, pixel limit against decompression bombs (`src/lib/upload.ts`, `limitInputPixels` in `src/server/services/images.ts`).
 - Every photo is re-encoded to WebP with `sharp`, which drops EXIF, GPS and XMP metadata before anything is stored or sent to a model (`src/server/services/images.ts`).
 
 ## Model safety (prompt injection)
