@@ -1,9 +1,13 @@
-import { MATCH_THRESHOLD, rankCandidates, type RankedCandidate } from "@/lib/matching/score";
+import {
+  MATCH_THRESHOLD,
+  describeForMatching,
+  rankCandidates,
+  type RankedCandidate,
+} from "@/lib/matching/score";
 import { advance } from "@/lib/recovery";
 import type { Match, Report } from "@/lib/types";
-import { embedText } from "@/server/gemini/embed";
+import { embedTexts } from "@/server/gemini/embed";
 import type { Repository } from "@/server/repo/types";
-import { describeForMatching } from "@/lib/matching/score";
 import { generateQuestions } from "./interrogator";
 
 export const MAX_VERIFICATIONS_PER_RUN = 2;
@@ -44,19 +48,25 @@ export const TOOL_DECLARATIONS = [
   },
 ] as const;
 
-async function ensureEmbedding(repo: Repository, report: Report): Promise<Report> {
-  if (report.embedding) return report;
-  const embedding = await embedText(describeForMatching(report));
-  if (!embedding) return report;
-  const updated = { ...report, embedding };
-  await repo.saveReport(updated);
-  return updated;
+/** Embed every candidate that lacks a vector in one batched call, and persist the results. */
+async function ensureEmbeddings(repo: Repository, reports: Report[]): Promise<Report[]> {
+  const missing = reports.filter((r) => !r.embedding);
+  const vectors = await embedTexts(missing.map(describeForMatching));
+  const filled = new Map<string, Report>();
+  for (const [i, r] of missing.entries()) {
+    const embedding = vectors[i];
+    if (!embedding) continue;
+    const updated = { ...r, embedding };
+    filled.set(r.id, updated);
+    await repo.saveReport(updated);
+  }
+  return reports.map((r) => filled.get(r.id) ?? r);
 }
 
 export async function searchCandidates(ctx: ToolContext): Promise<string> {
   const all = await ctx.repo.listReports();
   const pool = all.filter((r) => r.kind !== ctx.subject.kind && r.status !== "returned");
-  const embedded = await Promise.all(pool.map((r) => ensureEmbedding(ctx.repo, r)));
+  const embedded = await ensureEmbeddings(ctx.repo, pool);
   ctx.candidates = rankCandidates(ctx.subject, embedded);
   if (ctx.candidates.length === 0) return "No open reports of the opposite kind.";
   return JSON.stringify(

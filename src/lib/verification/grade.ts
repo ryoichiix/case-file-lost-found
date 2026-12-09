@@ -70,6 +70,15 @@ export function isShotgunAnswer(answer: string): boolean {
   return alternatives > 4;
 }
 
+/**
+ * Precision guard: a long dump of words can hit the secret's keywords by chance.
+ * Real answers are short relative to the details they describe.
+ */
+export function isKeywordStuffed(hiddenDetails: string, answerText: string): boolean {
+  const allowed = 4 * Math.max(3, secretKeywords(hiddenDetails).length) + 12;
+  return tokenize(answerText).size > allowed;
+}
+
 export interface RuleCheck {
   ok: boolean;
   recall: number;
@@ -84,7 +93,7 @@ export function ruleCheck(hiddenDetails: string, answers: readonly string[]): Ru
   if (looksLikeInjection(joined)) {
     return { ok: false, recall: 0, reason: "Answers contain instructions instead of details." };
   }
-  if (answers.some(isShotgunAnswer)) {
+  if (answers.some(isShotgunAnswer) || isKeywordStuffed(hiddenDetails, joined)) {
     return { ok: false, recall: 0, reason: "Answers list too many guesses." };
   }
   return { ok: true, recall: keywordRecall(hiddenDetails, answers), reason: null };

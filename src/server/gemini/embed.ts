@@ -2,37 +2,54 @@ import { errorMessage, log } from "@/server/logger";
 import { MODEL_TIMEOUT_MS, consumeModelBudget, getGemini, models } from "./client";
 
 export const EMBEDDING_DIMENSIONS = 768;
-
-const cache = new Map<string, number[]>();
+const MAX_BATCH = 50;
 const CACHE_LIMIT = 500;
 
-/**
- * Embed an item description for semantic matching. Results are cached by text so a
- * repeated description never costs a second call. Returns null on any failure and the
- * matcher falls back to lexical similarity.
- */
-export async function embedText(text: string): Promise<number[] | null> {
-  const key = text.slice(0, 2000);
-  const hit = cache.get(key);
-  if (hit) return hit;
+const cache = new Map<string, number[]>();
+
+const prompt = (text: string) => `task: lost and found item matching | text: ${text}`;
+
+function remember(key: string, values: number[]): void {
+  if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+  cache.set(key, values);
+}
+
+async function embedBatch(keys: string[]): Promise<void> {
   const ai = getGemini();
-  if (!ai || !consumeModelBudget()) return null;
+  if (!ai || keys.length === 0 || !consumeModelBudget()) return;
   try {
     const response = await ai.models.embedContent({
       model: models.embedding,
-      contents: `task: lost and found item matching | text: ${key}`,
+      // One Content per text gives one embedding per text in a single request.
+      contents: keys.map((k) => ({ role: "user", parts: [{ text: prompt(k) }] })),
       config: {
         outputDimensionality: EMBEDDING_DIMENSIONS,
         abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       },
     });
-    const values = response.embeddings?.[0]?.values;
-    if (!values || values.length === 0) return null;
-    if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
-    cache.set(key, values);
-    return values;
+    response.embeddings?.forEach((e, i) => {
+      if (e.values?.length && keys[i]) remember(keys[i], e.values);
+    });
   } catch (err) {
-    log.warn("gemini.embed.failed", { error: errorMessage(err) });
-    return null;
+    log.warn("gemini.embed.failed", { error: errorMessage(err), count: keys.length });
   }
+}
+
+/**
+ * Embed item descriptions for semantic matching: uncached texts go out in one batched
+ * call, and results are cached by text so a repeat never costs another call. A null
+ * entry means the matcher falls back to lexical similarity for that item.
+ */
+export async function embedTexts(texts: readonly string[]): Promise<(number[] | null)[]> {
+  const keys = texts.map((t) => t.slice(0, 2000));
+  const missing = [...new Set(keys.filter((k) => !cache.has(k)))];
+  for (let i = 0; i < missing.length; i += MAX_BATCH) {
+    await embedBatch(missing.slice(i, i + MAX_BATCH));
+  }
+  return keys.map((k) => cache.get(k) ?? null);
+}
+
+export async function embedText(text: string): Promise<number[] | null> {
+  const [values] = await embedTexts([text]);
+  return values ?? null;
 }
