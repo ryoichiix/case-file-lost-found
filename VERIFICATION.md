@@ -8,6 +8,8 @@
 
 No credentials, keys or contact details are recorded here.
 
+**Re-run after the code-quality refactor** (same method, fresh isolated data): 11/11 passed, with Gemini doing intake and planning. The finder received exactly one match notification, because settled cases are no longer offered as candidates.
+
 | #   | Step                                                                          | Result | Evidence                                                                                                       |
 | --- | ----------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------- |
 | 1   | Finder files the found report with a photo                                    | Passed | HTTP 200; intake: **Gemini**; planner: **Gemini**                                                              |
