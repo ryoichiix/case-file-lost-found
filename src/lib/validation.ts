@@ -42,18 +42,18 @@ export const intakeOutputSchema = z.object({
   category: z.enum(ITEM_CATEGORIES),
   colours: z.array(z.string().max(30)).max(5),
   brand: z.string().max(40).nullable(),
-  distinguishingMarks: z.array(z.string().max(80)).max(5),
-  condition: z.string().max(60),
-  summary: z.string().max(200),
-  altText: z.string().max(200),
+  distinguishingMarks: z.array(z.string().max(160)).max(5),
+  condition: z.string().max(120),
+  summary: z.string().max(400),
+  altText: z.string().max(300),
 });
 
 export const questionsOutputSchema = z.object({
-  questions: z.array(z.string().min(8).max(160)).min(1).max(3),
+  questions: z.array(z.string().min(8).max(240)).min(1).max(3),
 });
 
 export const gradeOutputSchema = z.object({
   pass: z.boolean(),
   confidence: z.number().min(0).max(1),
-  rationale: z.string().max(300),
+  rationale: z.string().max(1000),
 });

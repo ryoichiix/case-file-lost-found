@@ -104,7 +104,8 @@ async function runWithGemini(r: Runner): Promise<boolean> {
 
 /** Deterministic planner with the same tools, used when the model is unavailable. */
 async function runFallback(r: Runner): Promise<void> {
-  await runTool(r, { name: "search_candidates", args: {} });
+  const searched = r.steps.some((s) => s.tool === "search_candidates");
+  if (!searched) await runTool(r, { name: "search_candidates", args: {} });
   const qualifying = r.ctx.candidates
     .filter((c) => c.score.total >= MATCH_THRESHOLD)
     .slice(0, MAX_VERIFICATIONS_PER_RUN);

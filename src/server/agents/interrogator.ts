@@ -24,7 +24,7 @@ Rules:
 - Pass only if the answers independently state specific facts that match the private details.
   Vague, generic or guessed answers fail. Listing many alternatives fails.
 - confidence is your probability (0 to 1) that the claimant is the owner.
-- rationale must not quote or reveal the private details.`;
+- rationale: one short sentence that does not quote or reveal the private details.`;
 
 const FALLBACK_QUESTIONS = [
   "Describe any marks, labels, stickers or engravings on the item and where they are.",
