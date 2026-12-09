@@ -1,5 +1,5 @@
 import { errorMessage, log } from "@/server/logger";
-import { seedRepository } from "@/server/seed";
+import { demoNeedsReset, seedRepository } from "@/server/seed";
 import { FirestoreRepository } from "./firestore";
 import { MemoryRepository } from "./memory";
 import type { Repository } from "./types";
@@ -14,8 +14,7 @@ async function init(): Promise<Repository> {
   if (process.env.DATA_BACKEND === "firestore") {
     try {
       const repo = new FirestoreRepository();
-      const existing = await repo.getReport("case-f-wallet");
-      if (!existing) await seedRepository(repo);
+      if (await demoNeedsReset(repo)) await seedRepository(repo);
       log.info("repo.ready", { backend: "firestore" });
       return repo;
     } catch (err) {

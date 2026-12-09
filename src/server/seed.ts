@@ -342,3 +342,22 @@ export const DEMO_HINTS: Record<string, string> = {
   "match-wallet":
     "Demo hint: the owner would say it held a metro smart card and a photo of a golden retriever.",
 };
+
+const DEMO_MAX_AGE_MS = 2 * 86_400_000;
+
+/**
+ * Seeded demo cases must stay usable for every visitor. They are restored on startup
+ * when missing, already walked through (verified or returned), or older than two days.
+ */
+export async function demoNeedsReset(repo: Repository, now: number = Date.now()): Promise<boolean> {
+  const [wallet, watch, phone] = await Promise.all([
+    repo.getMatch("match-wallet"),
+    repo.getReport("case-f-watch"),
+    repo.getReport("case-l-phone"),
+  ]);
+  if (!wallet || !watch || !phone) return true;
+  if (wallet.status !== "verifying" || watch.status !== "reported" || phone.status !== "reported") {
+    return true;
+  }
+  return now - Date.parse(watch.createdAt) > DEMO_MAX_AGE_MS;
+}

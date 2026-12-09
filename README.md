@@ -4,8 +4,8 @@ An AI-powered Lost & Found platform that **intelligently matches lost and found 
 
 Every report is a case. Every match is evidence. A team of Gemini agents works each case until the item is back with its owner.
 
-- **Live app:** _Cloud Run URL added at deployment_
-- **Stack:** Next.js 16 (App Router, TypeScript strict), Gemini via `@google/genai` on Vertex AI, Firestore, Cloud Run, Cloud Logging
+- **Live app:** https://promptwars-lost-found-two.vercel.app
+- **Stack:** Next.js 16 (App Router, TypeScript strict), Gemini via the official `@google/genai` SDK, Firestore (reached keylessly through Workload Identity Federation), deployed on Vercel. A Cloud Run-ready Dockerfile is included and the same code uses Vertex AI with ADC there
 - **Zero setup:** no login, seeded demo cases covering every stage, deterministic fallbacks if a model call fails
 
 ## How it works
@@ -38,11 +38,14 @@ flowchart LR
   D -. NDJSON stream .-> U
   U -->|answers| G[Interrogator: rules + Gemini grade]
   G --> H[Handover suggestion + contact unlock]
-  subgraph Google Cloud
-    CR[Cloud Run] --- FS[(Firestore)]
-    CR --- VX[Vertex AI Gemini]
-    CR --- CL[Cloud Logging]
+  subgraph Hosting
+    VC[Vercel serverless] -- OIDC token --> WIF[Workload Identity Federation]
   end
+  subgraph Google Cloud
+    WIF -- short-lived SA token --> FS[(Firestore)]
+    GM[Gemini API]
+  end
+  VC --> GM
 ```
 
 ```
@@ -58,15 +61,15 @@ tests/
 
 ## Evaluation alignment
 
-| Parameter           | What we did                                                                                                                                                                                                                                                                                                                                 | Where                                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Alignment**       | Every phrase of the problem statement maps to a visible feature and a file, and the statement's own wording is used in the UI                                                                                                                                                                                                               | `REQUIREMENTS.md`, `src/app/page.tsx`                                                                                      |
-| **Google Services** | Gemini through the official `@google/genai` SDK for vision, structured JSON output, embeddings and function calling on Vertex AI (ADC, no key). Firestore persistence behind a repository interface. Cloud Run. Cloud Logging structured JSON logs. Google Fonts via `next/font`                                                            | `src/server/gemini/*`, `src/server/agents/*`, `src/server/repo/firestore.ts`, `src/server/logger.ts`, `src/app/layout.tsx` |
-| **Security**        | zod on every input. Upload allow-list by magic bytes, size and pixel caps. EXIF/GPS stripped. Prompt-injection delimiting plus rule veto. Schema-validated model output. Server-side tool guardrails. Secrets never sent to the client. Rate limits and a daily model-call cap. Nonce CSP and security headers. Non-root container          | `SECURITY.md`, `src/lib/validation.ts`, `src/lib/upload.ts`, `src/lib/verification/grade.ts`, `src/proxy.ts`               |
-| **Testing**         | 47 Vitest tests: matching signals and scoring, ranking, verification rules and verdicts, validation and uploads, recovery, NDJSON, rate limits, axe accessibility checks, and API route tests with Gemini mocked (agent loop, guardrails, fallback, injection, secret leakage, full recovery). CI runs lint, typecheck, format, test, build | `tests/`, `.github/workflows/ci.yml`                                                                                       |
-| **Efficiency**      | One multimodal call for intake. Embeddings cached and persisted. Live streaming (NDJSON) instead of polling. Images re-encoded to at most 640px WebP. SVG seed art (under 1 KB each). Standalone output. Seven runtime dependencies. CSS/SVG-only animation                                                                                 | `src/server/gemini/embed.ts`, `src/app/api/reports/route.ts`, `next.config.ts`                                             |
-| **Accessibility**   | Semantic landmarks, skip link, labelled controls with hints, visible focus, live regions for agent progress and verification results, AI-written alt text for photos, all visuals duplicated as text, `prefers-reduced-motion` respected, responsive from 360px, axe-core tests                                                             | `src/app/layout.tsx`, `src/components/*`, `tests/unit/a11y.test.tsx`                                                       |
-| **Code Quality**    | TypeScript strict, no `any` (lint error), ESLint + Prettier, pure logic separated from I/O, small functions, documented modules                                                                                                                                                                                                             | `eslint.config.mjs`, `src/lib/*`                                                                                           |
+| Parameter           | What we did                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Where                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Alignment**       | Every phrase of the problem statement maps to a visible feature and a file, and the statement's own wording is used in the UI                                                                                                                                                                                                                                                                                                                                             | `REQUIREMENTS.md`, `src/app/page.tsx`                                                                                                                     |
+| **Google Services** | Gemini through the official `@google/genai` SDK for vision, structured JSON output, embeddings and function calling (Gemini API, or Vertex AI with ADC when `GOOGLE_GENAI_USE_VERTEXAI=true`). Firestore persistence behind a repository interface with an in-memory fallback, reached from Vercel with Workload Identity Federation (no service-account key). Structured JSON logs in the Cloud Logging format. Cloud Run-ready Dockerfile. Google Fonts via `next/font` | `src/server/gemini/*`, `src/server/agents/*`, `src/server/repo/firestore.ts`, `src/server/repo/gcp-auth.ts`, `src/server/logger.ts`, `src/app/layout.tsx` |
+| **Security**        | zod on every input. Upload allow-list by magic bytes, size and pixel caps. EXIF/GPS stripped. Prompt-injection delimiting plus rule veto. Schema-validated model output. Server-side tool guardrails. Secrets never sent to the client. Rate limits and a daily model-call cap. Nonce CSP and security headers. Non-root container                                                                                                                                        | `SECURITY.md`, `src/lib/validation.ts`, `src/lib/upload.ts`, `src/lib/verification/grade.ts`, `src/proxy.ts`                                              |
+| **Testing**         | 47 Vitest tests: matching signals and scoring, ranking, verification rules and verdicts, validation and uploads, recovery, NDJSON, rate limits, axe accessibility checks, and API route tests with Gemini mocked (agent loop, guardrails, fallback, injection, secret leakage, full recovery). CI runs lint, typecheck, format, test, build                                                                                                                               | `tests/`, `.github/workflows/ci.yml`                                                                                                                      |
+| **Efficiency**      | One multimodal call for intake. Embeddings cached and persisted. Live streaming (NDJSON) instead of polling. Images re-encoded to at most 640px WebP. SVG seed art (under 1 KB each). Standalone output. Seven runtime dependencies. CSS/SVG-only animation                                                                                                                                                                                                               | `src/server/gemini/embed.ts`, `src/app/api/reports/route.ts`, `next.config.ts`                                                                            |
+| **Accessibility**   | Semantic landmarks, skip link, labelled controls with hints, visible focus, live regions for agent progress and verification results, AI-written alt text for photos, all visuals duplicated as text, `prefers-reduced-motion` respected, responsive from 360px, axe-core tests                                                                                                                                                                                           | `src/app/layout.tsx`, `src/components/*`, `tests/unit/a11y.test.tsx`                                                                                      |
+| **Code Quality**    | TypeScript strict, no `any` (lint error), ESLint + Prettier, pure logic separated from I/O, small functions, documented modules                                                                                                                                                                                                                                                                                                                                           | `eslint.config.mjs`, `src/lib/*`                                                                                                                          |
 
 ## Run locally
 
@@ -84,13 +87,27 @@ Without credentials the app still works end to end: the agents switch to their d
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-## Deploy (Cloud Run)
+## Deploy
+
+**Vercel (live).** `npx vercel deploy --prod`. Production environment variables:
+
+- `GEMINI_API_KEY`: a secret, set only in the Vercel dashboard.
+- `GEMINI_MODEL` and `GEMINI_EMBEDDING_MODEL`.
+- `DATA_BACKEND=firestore`.
+- `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_SERVICE_ACCOUNT_EMAIL`, `GCP_WORKLOAD_IDENTITY_POOL_ID` and `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID`.
+
+Firestore access works like this:
+
+1. Vercel issues a short-lived OIDC token for each request.
+2. Google's STS exchanges it for a service-account token.
+3. The workload identity provider only accepts this project's **production** environment.
+4. The service account holds only `roles/datastore.user`.
+
+**Cloud Run (alternative).** This path uses Vertex AI and Firestore through ADC:
 
 ```bash
 gcloud run deploy case-file --source . --region asia-south1 --allow-unauthenticated \
-  --max-instances 3 --set-env-vars GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=<project>,GOOGLE_CLOUD_LOCATION=global,DATA_BACKEND=firestore,GEMINI_MODEL=<model>,GEMINI_EMBEDDING_MODEL=<model>
+  --max-instances 3 --set-env-vars GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=<project>,GOOGLE_CLOUD_LOCATION=global,DATA_BACKEND=firestore
 ```
-
-The service account needs `roles/aiplatform.user` and `roles/datastore.user`.
 
 See also: [`SECURITY.md`](SECURITY.md), [`PROMPTS.md`](PROMPTS.md), [`REQUIREMENTS.md`](REQUIREMENTS.md).

@@ -73,7 +73,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-muted">
-          Built with Gemini on Vertex AI, Cloud Run and Firestore. Demo data is fictional.
+          Built with Gemini (@google/genai), Firestore and Next.js. Demo data is fictional.
         </footer>
       </body>
     </html>

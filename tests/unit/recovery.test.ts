@@ -22,3 +22,19 @@ describe("recovery workflow", () => {
     expect(suggestHandover({ placeId: "nowhere" }, new Date())).toBeNull();
   });
 });
+
+describe("demo data", () => {
+  it("is restored when used up or stale, and left alone when fresh", async () => {
+    const { MemoryRepository } = await import("@/server/repo/memory");
+    const { demoNeedsReset, seedRepository } = await import("@/server/seed");
+    const repo = new MemoryRepository();
+    expect(await demoNeedsReset(repo)).toBe(true);
+    const now = Date.now();
+    await seedRepository(repo, now);
+    expect(await demoNeedsReset(repo, now)).toBe(false);
+    expect(await demoNeedsReset(repo, now + 3 * 86_400_000)).toBe(true);
+    const wallet = await repo.getMatch("match-wallet");
+    if (wallet) await repo.saveMatch({ ...wallet, status: "returned" });
+    expect(await demoNeedsReset(repo, now)).toBe(true);
+  });
+});

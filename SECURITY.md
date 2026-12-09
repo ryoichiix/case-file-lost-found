@@ -5,7 +5,10 @@ Case File handles photos of personal belongings, contact details and ownership s
 ## Secrets and credentials
 
 - No secrets in the repository. `.env*` files are git-ignored; `.env.example` documents every variable with placeholder values only.
-- On Cloud Run, Gemini (Vertex AI) and Firestore are reached through the service account with Application Default Credentials. No API key exists in production (`src/server/gemini/client.ts`, `src/server/repo/firestore.ts`).
+- Firestore is reached **without any key file**:
+  - On Vercel, the request's short-lived OIDC token goes through Workload Identity Federation, which accepts only the production environment of this one project. That yields a token for a service account limited to `roles/datastore.user` (`src/server/repo/gcp-auth.ts`).
+  - On Cloud Run, Application Default Credentials are used.
+- The only secret is `GEMINI_API_KEY`, stored as an encrypted Vercel environment variable and never sent to the browser. With `GOOGLE_GENAI_USE_VERTEXAI=true` on Cloud Run, no API key is needed at all (`src/server/gemini/client.ts`).
 
 ## Input validation
 
@@ -29,7 +32,7 @@ Case File handles photos of personal belongings, contact details and ownership s
 ## Abuse and cost controls
 
 - Per-client rate limits on every mutating route (`src/server/http.ts`).
-- Daily cap on model calls per instance (`DAILY_MODEL_CALL_CAP`), and Cloud Run `--max-instances 3` bounds the total.
+- Daily cap on model calls per instance (`DAILY_MODEL_CALL_CAP`).
 - Model calls time out after 20 seconds.
 
 ## HTTP hardening
