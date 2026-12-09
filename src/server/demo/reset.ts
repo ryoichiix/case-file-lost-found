@@ -24,6 +24,16 @@ const DEMO_START: readonly (readonly [string, CaseStatus])[] = SEED_REPORTS.filt
   WALKTHROUGH_IDS.has(s.id),
 ).map((s) => [s.id, s.status] as const);
 
+/**
+ * A seeded verification is used once anyone has answered it (even wrongly) or it was
+ * decided: a rejected or half-tried wallet demo must not greet the next visitor.
+ */
+async function seededMatchesUsed(repo: Repository): Promise<boolean> {
+  const open = SEED_PAIRS.filter((p) => p.status === "verifying");
+  const matches = await Promise.all(open.map((p) => repo.getMatch(p.matchId)));
+  return matches.some((m) => !m || m.status !== "verifying" || m.attemptsUsed > 0);
+}
+
 function lastActivity(report: Report): number {
   const last = report.timeline.at(-1)?.at ?? report.createdAt;
   return Date.parse(last);
@@ -39,7 +49,9 @@ export async function demoNeedsReset(repo: Repository, now: number = Date.now())
   if (!reports.every((r): r is Report => r !== null)) return true;
   const idle = reports.every((r) => now - lastActivity(r) > DEMO_IDLE_MS);
   if (!idle) return false;
-  const used = DEMO_START.some(([, startStatus], i) => reports[i]?.status !== startStatus);
+  const used =
+    DEMO_START.some(([, startStatus], i) => reports[i]?.status !== startStatus) ||
+    (await seededMatchesUsed(repo));
   const oldest = Math.min(...reports.map((r) => Date.parse(r.createdAt)));
   return used || now - oldest > DEMO_MAX_AGE_MS;
 }

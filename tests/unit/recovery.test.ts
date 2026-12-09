@@ -43,6 +43,20 @@ describe("demo data", () => {
   });
 });
 
+describe("demo reset after a failed or partial claim", () => {
+  it("restores the wallet demo once a visitor has answered it, even wrongly", async () => {
+    const repo = new MemoryRepository();
+    const now = Date.now();
+    await seedRepository(repo, now);
+    const wallet = await repo.getMatch("match-wallet");
+    if (!wallet) throw new Error("seed missing");
+    await repo.saveMatch({ ...wallet, status: "rejected", attemptsUsed: 3 });
+    expect(await demoNeedsReset(repo, now + 31 * 60_000)).toBe(true);
+    await repo.saveMatch({ ...wallet, attemptsUsed: 1 });
+    expect(await demoNeedsReset(repo, now + 31 * 60_000)).toBe(true);
+  });
+});
+
 describe("restoreDemo", () => {
   it("drops visitor links to seed cases and restores their state", async () => {
     const repo = new MemoryRepository();

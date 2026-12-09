@@ -58,8 +58,10 @@ async function ensureEmbeddings(repo: Repository, reports: Report[]): Promise<Re
   const filled = new Map<string, Report>();
   for (const [i, r] of missing.entries()) {
     const embedding = vectors[i];
-    if (!embedding) continue;
-    const updated = { ...r, embedding };
+    // Re-read after the slow model call so a concurrent status change is never overwritten.
+    const current = embedding ? await repo.getReport(r.id) : null;
+    if (!embedding || !current) continue;
+    const updated = { ...current, embedding };
     filled.set(r.id, updated);
     await repo.saveReport(updated);
   }
