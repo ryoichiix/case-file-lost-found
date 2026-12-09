@@ -1,12 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Special_Elite } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const specialElite = Special_Elite({
-  subsets: ["latin"],
+/** Google Fonts files bundled in the repo, so builds are reproducible offline. */
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "400 700",
+  variable: "--font-inter",
+  display: "swap",
+});
+const specialElite = localFont({
+  src: "./fonts/special-elite-latin.woff2",
   weight: "400",
   variable: "--font-special-elite",
   display: "swap",
