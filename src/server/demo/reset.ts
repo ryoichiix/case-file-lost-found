@@ -31,7 +31,7 @@ const DEMO_START: readonly (readonly [string, CaseStatus])[] = SEED_REPORTS.filt
 async function seededMatchesUsed(repo: Repository): Promise<boolean> {
   const open = SEED_PAIRS.filter((p) => p.status === "verifying");
   const matches = await Promise.all(open.map((p) => repo.getMatch(p.matchId)));
-  return matches.some((m) => !m || m.status !== "verifying" || m.attemptsUsed > 0);
+  return matches.some((m) => m?.status !== "verifying" || m.attemptsUsed > 0);
 }
 
 function lastActivity(report: Report): number {

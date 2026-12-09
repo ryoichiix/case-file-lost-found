@@ -6,7 +6,17 @@ vi.mock(
 );
 
 import { fake } from "../support/fakeGemini";
-import { answer, body, FAIL, getCase, json, PASS, RIGHT, resetWorld } from "../support/routes";
+import {
+  answer,
+  body,
+  caseJson,
+  FAIL,
+  getCase,
+  json,
+  PASS,
+  resetWorld,
+  RIGHT,
+} from "../support/routes";
 
 beforeEach(resetWorld);
 
@@ -103,5 +113,28 @@ describe("concurrent grading keeps one consistent decision", () => {
       n.message.startsWith("Ownership verified"),
     );
     expect(verifiedNotes).toHaveLength(1);
+  });
+});
+
+describe("answer validation", () => {
+  it("requires exactly one answer per question, without using an attempt", async () => {
+    const res = await answer("match-wallet", ["only one answer"]);
+    expect(res.status).toBe(400);
+    const view = await caseJson("case-l-wallet");
+    expect(view.matches[0]?.match.attemptsUsed).toBe(0);
+    expect(fake.generateContent).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for an unknown match", async () => {
+    expect((await answer("match-none", RIGHT)).status).toBe(404);
+  });
+
+  it("reports the final decision when the last attempt fails", async () => {
+    fake.generateContent.mockResolvedValue(FAIL);
+    await answer("match-wallet", ["cash", "a ticket"]);
+    await answer("match-wallet", ["cash", "a ticket"]);
+    const last = await body(answer("match-wallet", ["cash", "a ticket"]));
+    expect(last.match).toMatchObject({ status: "rejected" });
+    expect(JSON.stringify(last.match)).toContain("maximum number of attempts");
   });
 });

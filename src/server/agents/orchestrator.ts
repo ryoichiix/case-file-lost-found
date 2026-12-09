@@ -168,10 +168,12 @@ export async function investigate(
   const usedGemini = await runWithGemini(runner);
   const finished = runner.steps.some((s) => s.tool === "finish");
   if (!usedGemini || !finished) await runFallback(runner);
+  // Credit Gemini only when it closed the investigation itself.
+  const plannedByGemini = usedGemini && finished;
   const run: AgentRun = {
     id: `run-${crypto.randomUUID()}`,
     reportId: subject.id,
-    planner: usedGemini ? "gemini" : "fallback",
+    planner: plannedByGemini ? "gemini" : "fallback",
     steps: runner.steps,
     summary: runner.summary || "Investigation complete.",
     createdAt: new Date().toISOString(),

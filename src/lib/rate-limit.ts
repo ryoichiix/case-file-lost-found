@@ -30,6 +30,14 @@ export class RateLimiter {
   }
 }
 
+const DEFAULT_DAILY_CAP = 1500;
+
+/** Parse the daily cap; empty, non-numeric or non-positive values fall back to the default. */
+export function parseDailyCap(value: string | undefined): number {
+  const cap = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(cap) && cap > 0 ? cap : DEFAULT_DAILY_CAP;
+}
+
 /** Counts model calls per UTC day and refuses once the cap is reached. */
 export class DailyBudget {
   private day = "";

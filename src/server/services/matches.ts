@@ -130,21 +130,17 @@ export async function submitAnswers(
   const loaded = await loadForGrading(repo, matchId);
   if (!loaded.ok) return loaded;
   const { match, found } = loaded.value;
+  if (answers.length !== match.questions.length) return fail(400, "Answer every question once.");
   if (!(await repo.updateMatch(matchId, reserveAttempt))) return fail(429, "No attempts left.");
   const verdict = await gradeAnswers(match.questions, answers, found.hiddenDetails);
   const claimKey = newAccessKey();
   const change = applyVerdict(verdict, suggestHandover(found, new Date()), hashKey(claimKey));
   const committed = await repo.updateMatch(matchId, change);
   await announce(repo, committed);
+  // If another request decided the match first, report that stored decision as it is.
   const current = committed ?? (await repo.getMatch(matchId)) ?? match;
   const passedHere = verdict.passed && committed?.status === "handover-arranged";
-  return {
-    ok: true,
-    value: {
-      match: { ...current, lastFeedback: verdict.feedback },
-      claimKey: passedHere ? claimKey : null,
-    },
-  };
+  return { ok: true, value: { match: current, claimKey: passedHere ? claimKey : null } };
 }
 
 /** A caller is a participant if a key matches the owner's, the finder's or the claimant's. */

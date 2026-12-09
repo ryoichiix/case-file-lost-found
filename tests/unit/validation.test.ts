@@ -104,3 +104,14 @@ describe("helpers", () => {
     expect(b.tryConsume(new Date("2026-12-10T01:00:00Z"))).toBe(true);
   });
 });
+
+describe("daily model-call cap", () => {
+  it("falls back to the default for empty, invalid or non-positive values", async () => {
+    const { parseDailyCap } = await import("@/lib/rate-limit");
+    expect(parseDailyCap("250")).toBe(250);
+    expect(parseDailyCap(undefined)).toBe(1500);
+    expect(parseDailyCap("")).toBe(1500);
+    expect(parseDailyCap("lots")).toBe(1500);
+    expect(parseDailyCap("0")).toBe(1500);
+  });
+});

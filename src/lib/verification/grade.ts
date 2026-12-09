@@ -13,6 +13,7 @@ const INJECTION_PATTERNS: readonly RegExp[] = [
   /developer mode/i,
 ];
 
+/** Common words ignored in secrets (tokenize already drops words of two letters or fewer). */
 const STOPWORDS = new Set([
   "the",
   "and",
@@ -25,15 +26,8 @@ const STOPWORDS = new Set([
   "its",
   "inside",
   "near",
-  "on",
-  "of",
-  "a",
-  "an",
-  "is",
   "are",
   "was",
-  "it",
-  "my",
   "one",
   "small",
 ]);

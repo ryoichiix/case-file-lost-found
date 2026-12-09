@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { DailyBudget } from "@/lib/rate-limit";
+import { DailyBudget, parseDailyCap } from "@/lib/rate-limit";
 
 let client: GoogleGenAI | null | undefined;
 
@@ -39,7 +39,7 @@ export const models = {
 /** One budget per process, shared across route bundles via globalThis. */
 const shared = globalThis as typeof globalThis & { __caseFileBudget?: DailyBudget };
 const budget = (shared.__caseFileBudget ??= new DailyBudget(
-  Number(process.env.DAILY_MODEL_CALL_CAP ?? 1500),
+  parseDailyCap(process.env.DAILY_MODEL_CALL_CAP),
 ));
 
 /** Spend guard: every model call must pass through here first. */
