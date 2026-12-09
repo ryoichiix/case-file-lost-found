@@ -24,7 +24,7 @@ describe("recovery workflow", () => {
 });
 
 describe("demo data", () => {
-  it("is restored when used up or stale, and left alone when fresh", async () => {
+  it("is restored when used and idle, or stale, but never mid-walkthrough", async () => {
     const { MemoryRepository } = await import("@/server/repo/memory");
     const { demoNeedsReset, seedRepository } = await import("@/server/seed");
     const repo = new MemoryRepository();
@@ -33,9 +33,12 @@ describe("demo data", () => {
     await seedRepository(repo, now);
     expect(await demoNeedsReset(repo, now)).toBe(false);
     expect(await demoNeedsReset(repo, now + 3 * 86_400_000)).toBe(true);
-    const wallet = await repo.getMatch("match-wallet");
-    if (wallet) await repo.saveMatch({ ...wallet, status: "returned" });
-    expect(await demoNeedsReset(repo, now)).toBe(true);
+    const phone = await repo.getReport("case-l-phone");
+    if (!phone) throw new Error("seed missing");
+    const used = advance(phone, "verifying", "visitor", new Date(now).toISOString());
+    await repo.saveReport(used);
+    expect(await demoNeedsReset(repo, now + 60_000)).toBe(false);
+    expect(await demoNeedsReset(repo, now + 31 * 60_000)).toBe(true);
   });
 });
 

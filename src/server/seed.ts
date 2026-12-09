@@ -347,21 +347,34 @@ const DEMO_MAX_AGE_MS = 2 * 86_400_000;
 const SEED_IDS: ReadonlySet<string> = new Set(SEED.map((s) => s.id));
 const SEED_MATCH_IDS: ReadonlySet<string> = new Set(PAIRS.map((p) => p[0]));
 
+/** A visitor walking through a demo case is never interrupted: reset only after a quiet period. */
+const DEMO_IDLE_MS = 30 * 60_000;
+
+/** Seed cases a visitor can walk through, and the status each starts in. */
+const DEMO_START: ReadonlyArray<[string, CaseStatus]> = [
+  ["case-l-wallet", "verifying"],
+  ["case-f-watch", "reported"],
+  ["case-l-phone", "reported"],
+];
+
+function lastActivity(report: Report): number {
+  const last = report.timeline.at(-1)?.at ?? report.createdAt;
+  return Date.parse(last);
+}
+
 /**
  * Seeded demo cases must stay usable for every visitor. They need restoring when
- * missing, already walked through (verified or returned), or older than two days.
+ * missing, when a visitor finished walking through one and left it idle for 30 minutes,
+ * or when the seed data is more than two days old and idle.
  */
 export async function demoNeedsReset(repo: Repository, now: number = Date.now()): Promise<boolean> {
-  const [wallet, watch, phone] = await Promise.all([
-    repo.getMatch("match-wallet"),
-    repo.getReport("case-f-watch"),
-    repo.getReport("case-l-phone"),
-  ]);
-  if (!wallet || !watch || !phone) return true;
-  if (wallet.status !== "verifying" || watch.status !== "reported" || phone.status !== "reported") {
-    return true;
-  }
-  return now - Date.parse(watch.createdAt) > DEMO_MAX_AGE_MS;
+  const reports = await Promise.all(DEMO_START.map(([id]) => repo.getReport(id)));
+  if (reports.some((r) => r === null)) return true;
+  const demo = reports as Report[];
+  const idle = demo.every((r) => now - lastActivity(r) > DEMO_IDLE_MS);
+  if (!idle) return false;
+  const used = demo.some((r, i) => r.status !== DEMO_START[i][1]);
+  return used || now - Date.parse(demo[0].createdAt) > DEMO_MAX_AGE_MS;
 }
 
 /** Restore the demo: drop visitor links to seed cases, then write the seed data again. */
