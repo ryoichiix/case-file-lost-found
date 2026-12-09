@@ -1,6 +1,7 @@
 import { describeForMatching } from "@/lib/matching/score";
 import { STATUS_LABEL } from "@/lib/recovery";
-import type { AgentRun, PublicAttributes, Report, TraceStep } from "@/lib/types";
+import type { ProgressEvent } from "@/lib/progress";
+import type { PublicAttributes, Report } from "@/lib/types";
 import type { ReportInput } from "@/lib/validation";
 import { redactSecret } from "@/lib/verification/grade";
 import { analyseItem } from "@/server/agents/intake";
@@ -9,12 +10,6 @@ import { embedText } from "@/server/gemini/embed";
 import { hashKey, newAccessKey } from "@/server/access";
 import type { Repository } from "@/server/repo/types";
 import type { ProcessedImage } from "./images";
-
-export type ProgressEvent =
-  | { type: "stage"; stage: "intake" | "investigate"; message: string }
-  | { type: "saved"; reportId: string; intake: "gemini" | "fallback"; accessKey: string }
-  | { type: "step"; step: TraceStep }
-  | { type: "done"; reportId: string; summary: string; planner: AgentRun["planner"] };
 
 function buildReport(
   id: string,

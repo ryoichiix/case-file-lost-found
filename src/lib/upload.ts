@@ -2,23 +2,33 @@ export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export type AllowedImageType = "image/jpeg" | "image/png" | "image/webp";
 
+/** File signatures: bytes that must appear at a given offset. */
+const SIGNATURES: readonly {
+  type: AllowedImageType;
+  parts: readonly (readonly [number, string])[];
+}[] = [
+  { type: "image/jpeg", parts: [[0, "\xff\xd8\xff"]] },
+  { type: "image/png", parts: [[0, "\x89PNG\r\n"]] },
+  {
+    type: "image/webp",
+    parts: [
+      [0, "RIFF"],
+      [8, "WEBP"],
+    ],
+  },
+];
+
+function hasBytes(bytes: Uint8Array, offset: number, expected: string): boolean {
+  return [...expected].every((ch, i) => bytes[offset + i] === ch.charCodeAt(0));
+}
+
 /** Detect the real image type from its leading bytes; never trust the declared MIME type. */
 export function sniffImageType(bytes: Uint8Array): AllowedImageType | null {
   if (bytes.length < 12) return null;
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47 &&
-    bytes[4] === 0x0d &&
-    bytes[5] === 0x0a
-  ) {
-    return "image/png";
-  }
-  const ascii = (from: number, to: number) => String.fromCharCode(...bytes.slice(from, to));
-  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
-  return null;
+  const match = SIGNATURES.find(({ parts }) =>
+    parts.every(([offset, expected]) => hasBytes(bytes, offset, expected)),
+  );
+  return match?.type ?? null;
 }
 
 export type UploadCheck = { ok: true; type: AllowedImageType } | { ok: false; error: string };

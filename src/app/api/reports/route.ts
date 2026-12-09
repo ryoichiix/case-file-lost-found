@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import { reportInputSchema, type ReportInput } from "@/lib/validation";
 import {
   clientKey,
@@ -9,7 +10,8 @@ import {
 import { errorMessage, log } from "@/server/logger";
 import type { Repository } from "@/server/repo/types";
 import { processUpload, type ProcessedImage } from "@/server/services/images";
-import { fileReport, type ProgressEvent } from "@/server/services/reports";
+import type { ProgressEvent } from "@/lib/progress";
+import { fileReport } from "@/server/services/reports";
 
 /** Agent runs make several model calls; allow up to a minute on serverless hosts. */
 export const maxDuration = 60;
@@ -23,6 +25,14 @@ const FIELDS = [
   "hiddenDetails",
   "contact",
 ];
+
+/** First validation issue as "field: message" for the reporter. */
+function describeIssue(error: z.ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return "Invalid input.";
+  const field = issue.path.join(".");
+  return field ? `${field}: ${issue.message}` : issue.message;
+}
 
 async function readImage(form: FormData): Promise<ProcessedImage | null | { error: string }> {
   const file = form.get("photo");
@@ -39,12 +49,10 @@ export async function POST(request: Request) {
   if (!reportLimiter.check(clientKey(request))) return tooManyRequests();
   const form = await request.formData().catch(() => null);
   if (!form) return jsonError(400, "Expected multipart form data.");
-  const fields = Object.fromEntries(FIELDS.map((k) => [k, form.get(k) ?? undefined]));
-  const input = reportInputSchema.safeParse(fields);
-  if (!input.success) {
-    const issue = input.error.issues[0];
-    return jsonError(400, `${issue?.path.join(".") || "input"}: ${issue?.message ?? "invalid"}`);
-  }
+  const input = reportInputSchema.safeParse(
+    Object.fromEntries(FIELDS.map((k) => [k, form.get(k) ?? undefined])),
+  );
+  if (!input.success) return jsonError(400, describeIssue(input.error));
   const image = await readImage(form);
   if (image && "error" in image) return jsonError(400, image.error);
   return withRepository(async (repo) => streamReport(repo, input.data, image));
@@ -55,7 +63,7 @@ function streamReport(repo: Repository, input: ReportInput, image: ProcessedImag
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const emit = (e: ProgressEvent | { type: "error"; message: string }) =>
+      const emit = (e: ProgressEvent) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(e)}\n`));
       try {
         await fileReport(repo, input, image, emit);

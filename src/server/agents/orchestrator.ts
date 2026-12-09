@@ -1,4 +1,4 @@
-import type { Content, FunctionCall } from "@google/genai";
+import type { Content, FunctionCall, GoogleGenAI, Part } from "@google/genai";
 import { MATCH_THRESHOLD } from "@/lib/matching/score";
 import type { AgentRun, Report, TraceStep } from "@/lib/types";
 import { MODEL_TIMEOUT_MS, consumeModelBudget, getGemini, models } from "@/server/gemini/client";
@@ -34,19 +34,32 @@ interface Runner {
   deadline: number;
 }
 
-async function runTool(r: Runner, call: { name: string; args: Record<string, unknown> }) {
-  let output: string;
-  if (call.name === "search_candidates") output = await searchCandidates(r.ctx);
-  else if (call.name === "open_verification") {
-    output = await openVerification(r.ctx, String(call.args.candidateId ?? ""));
-  } else if (call.name === "finish") {
-    r.summary = String(call.args.summary ?? "").slice(0, 300);
-    output = "Investigation closed.";
-  } else output = `Unknown tool ${call.name}.`;
+type ToolArgs = Record<string, unknown>;
+
+/** Read a string argument from a model-supplied tool call, ignoring anything else. */
+function stringArg(args: ToolArgs, key: string): string {
+  const value = args[key];
+  return typeof value === "string" ? value : "";
+}
+
+/** Tool name -> implementation. Unknown names are reported back to the model. */
+const TOOLS: Record<string, (r: Runner, args: ToolArgs) => Promise<string>> = {
+  search_candidates: (r) => searchCandidates(r.ctx),
+  open_verification: (r, args) => openVerification(r.ctx, stringArg(args, "candidateId")),
+  finish: (r, args) => {
+    r.summary = stringArg(args, "summary").slice(0, 300);
+    return Promise.resolve("Investigation closed.");
+  },
+};
+
+/** Run one tool call and record it in the trace (persisted and streamed live). */
+async function runTool(r: Runner, name: string, args: ToolArgs): Promise<string> {
+  const tool = TOOLS[name];
+  const output = tool ? await tool(r, args) : `Unknown tool ${name}.`;
   const step: TraceStep = {
     step: r.steps.length + 1,
-    tool: call.name,
-    input: JSON.stringify(call.args).slice(0, 300),
+    tool: name,
+    input: JSON.stringify(args).slice(0, 300),
     output: output.slice(0, 1200),
     at: r.ctx.now().toISOString(),
   };
@@ -63,59 +76,70 @@ function reportBrief(report: Report): string {
   );
 }
 
-/** Gemini function-calling loop, bounded to MAX_AGENT_STEPS. Returns false if the model failed. */
+/** One model turn. Returns the requested tool calls, or null if the model failed. */
+async function askModel(ai: GoogleGenAI, history: Content[]): Promise<FunctionCall[] | null> {
+  try {
+    const response = await ai.models.generateContent({
+      model: models.text,
+      contents: history,
+      config: {
+        systemInstruction: DETECTIVE_SYSTEM,
+        tools: [{ functionDeclarations: [...TOOL_DECLARATIONS] }],
+        temperature: 0,
+        abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+      },
+    });
+    const content = response.candidates?.[0]?.content;
+    if (content) history.push(content);
+    return response.functionCalls ?? [];
+  } catch (err) {
+    log.warn("agent.gemini.failed", { error: errorMessage(err) });
+    return null;
+  }
+}
+
+/** Execute the model's tool calls and append their results. Returns true once finished. */
+async function executeCalls(r: Runner, calls: FunctionCall[], history: Content[]) {
+  const parts: Part[] = [];
+  for (const call of calls) {
+    const name = call.name ?? "";
+    const output = await runTool(r, name, call.args ?? {});
+    parts.push({ functionResponse: { id: call.id, name, response: { output } } });
+    if (name === "finish") return true;
+  }
+  history.push({ role: "user", parts });
+  return false;
+}
+
+/**
+ * Gemini function-calling loop, bounded by MAX_AGENT_STEPS and AGENT_DEADLINE_MS.
+ * Returns false only if the model could not be used at all.
+ */
 async function runWithGemini(r: Runner): Promise<boolean> {
   const ai = getGemini();
   if (!ai) return false;
   const history: Content[] = [{ role: "user", parts: [{ text: reportBrief(r.ctx.subject) }] }];
-  while (r.steps.length < MAX_AGENT_STEPS) {
-    if (Date.now() > r.deadline || !consumeModelBudget()) return r.steps.length > 0;
-    let calls: FunctionCall[] | undefined;
-    try {
-      const response = await ai.models.generateContent({
-        model: models.text,
-        contents: history,
-        config: {
-          systemInstruction: DETECTIVE_SYSTEM,
-          tools: [{ functionDeclarations: [...TOOL_DECLARATIONS] }],
-          temperature: 0,
-          abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
-        },
-      });
-      calls = response.functionCalls;
-      const modelContent = response.candidates?.[0]?.content;
-      if (modelContent) history.push(modelContent);
-    } catch (err) {
-      log.warn("agent.gemini.failed", { error: errorMessage(err), step: r.steps.length });
-      return r.steps.length > 0;
-    }
-    if (!calls || calls.length === 0) return true;
-    const responses = [];
-    for (const call of calls) {
-      const name = call.name ?? "";
-      const output = await runTool(r, { name, args: call.args ?? {} });
-      responses.push({ functionResponse: { id: call.id, name, response: { output } } });
-      if (name === "finish") return true;
-    }
-    history.push({ role: "user", parts: responses });
+  while (r.steps.length < MAX_AGENT_STEPS && Date.now() <= r.deadline && consumeModelBudget()) {
+    const calls = await askModel(ai, history);
+    if (calls === null) return r.steps.length > 0;
+    if (calls.length === 0 || (await executeCalls(r, calls, history))) return true;
   }
-  return true;
+  return r.steps.length > 0;
 }
 
 /** Deterministic planner with the same tools, used when the model is unavailable. */
 async function runFallback(r: Runner): Promise<void> {
   const searched = r.steps.some((s) => s.tool === "search_candidates");
-  if (!searched) await runTool(r, { name: "search_candidates", args: {} });
+  if (!searched) await runTool(r, "search_candidates", {});
   const qualifying = r.ctx.candidates
     .filter((c) => c.score.total >= MATCH_THRESHOLD)
     .slice(0, MAX_VERIFICATIONS_PER_RUN);
-  for (const c of qualifying)
-    await runTool(r, { name: "open_verification", args: { candidateId: c.id } });
+  for (const c of qualifying) await runTool(r, "open_verification", { candidateId: c.id });
   const summary =
     qualifying.length > 0
       ? `Opened ${qualifying.length} ownership verification(s).`
       : "No confident match yet; the case stays open and is re-checked on every new report.";
-  await runTool(r, { name: "finish", args: { summary } });
+  await runTool(r, "finish", { summary });
 }
 
 /**
