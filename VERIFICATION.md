@@ -26,8 +26,8 @@ No credentials, keys or contact details are recorded here.
 
 These run in `npm test` and in CI on every push:
 
-- **Participant-only return confirmation and idempotent retries:** `tests/api/routes.test.ts`, "return confirmation is limited to participants".
-- **Concurrent answers finishing in either order:** "concurrent grading keeps one consistent decision".
+- **Participant-only return confirmation and idempotent retries:** `tests/api/recovery.test.ts`.
+- **Concurrent answers finishing in either order:** `tests/api/verification.test.ts`.
 - **503 instead of silent memory writes, with retry:** `tests/api/storage.test.ts`.
 - **An old open case still matched after 200 newer reports:** `tests/unit/matching.test.ts`.
 - **EXIF/GPS stripping on a real JPEG:** `tests/unit/security.test.ts`.
