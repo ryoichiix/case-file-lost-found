@@ -1,4 +1,4 @@
-import { advance, suggestHandover } from "@/lib/recovery";
+import { advance, reopen, suggestHandover } from "@/lib/recovery";
 import type { CaseStatus, Handover, Match, Report } from "@/lib/types";
 import type { FinalVerdict } from "@/lib/verification/grade";
 import { hashKey, keyMatches, newAccessKey } from "@/server/access";
@@ -122,8 +122,22 @@ async function loadForGrading(
 async function announce(repo: Repository, committed: Match | null): Promise<void> {
   if (committed?.status === "handover-arranged") await onVerified(repo, committed);
   if (committed?.status === "rejected") {
+    await reopenIfIdle(repo, committed);
     const message = "A claim failed ownership verification. The case remains open.";
     await notifyBoth(repo, committed, "rejected", message);
+  }
+}
+
+/** After a rejection, reopen each report that has no other live verification. */
+async function reopenIfIdle(repo: Repository, rejected: Match): Promise<void> {
+  const at = new Date().toISOString();
+  for (const id of [rejected.lostId, rejected.foundId]) {
+    const others = await repo.matchesForReport(id);
+    const busy = others.some((m) => m.id !== rejected.id && m.status === "verifying");
+    const report = busy ? null : await repo.getReport(id);
+    if (report) {
+      await repo.saveReport(reopen(report, "Claim rejected; the case is open again.", at));
+    }
   }
 }
 

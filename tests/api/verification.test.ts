@@ -135,6 +135,7 @@ describe("answer validation", () => {
     await answer("match-wallet", ["cash", "a ticket"]);
     const last = await body(answer("match-wallet", ["cash", "a ticket"]));
     expect(last.match).toMatchObject({ status: "rejected" });
+    expect((await caseJson("case-l-wallet")).report.status).toBe("reported");
     expect(JSON.stringify(last.match)).toContain("maximum number of attempts");
   });
 });

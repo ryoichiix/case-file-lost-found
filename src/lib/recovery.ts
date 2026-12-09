@@ -37,6 +37,16 @@ export function advance(report: Report, to: CaseStatus, note: string, at: string
   return { ...report, status: to, timeline: [...report.timeline, event] };
 }
 
+/**
+ * The one backward move: a failed claim puts a case that was only being verified back to
+ * "reported", so it is searchable and shown as open again. Later stages are never undone.
+ */
+export function reopen(report: Report, note: string, at: string): Report {
+  if (report.status !== "verifying" && report.status !== "candidate-found") return report;
+  const event: CaseEvent = { at, status: "reported", note };
+  return { ...report, status: "reported", timeline: [...report.timeline, event] };
+}
+
 /** Daylight hours only: handovers are suggested between 10:00 and 18:00 local time. */
 const HANDOVER_START_HOUR = 10;
 const HANDOVER_END_HOUR = 18;

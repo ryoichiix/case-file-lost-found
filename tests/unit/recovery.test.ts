@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, canAdvance, suggestHandover } from "@/lib/recovery";
+import { advance, canAdvance, reopen, suggestHandover } from "@/lib/recovery";
 import { demoNeedsReset, restoreDemo } from "@/server/demo/reset";
 import { seedRepository } from "@/server/demo/seed";
 import { MemoryRepository } from "@/server/repo/memory";
@@ -15,6 +15,15 @@ describe("recovery workflow", () => {
     expect(r.status).toBe("verifying");
     expect(r.timeline).toHaveLength(1);
     expect(advance(r, "reported", "back", "x")).toBe(r);
+  });
+
+  it("reopens only cases that were still being verified", () => {
+    const verifying = advance(report, "verifying", "v", "t1");
+    const reopened = reopen(verifying, "Claim rejected", "t2");
+    expect(reopened.status).toBe("reported");
+    expect(reopened.timeline.at(-1)).toMatchObject({ status: "reported", note: "Claim rejected" });
+    const handedOver = advance(report, "handover-arranged", "h", "t1");
+    expect(reopen(handedOver, "x", "t2")).toBe(handedOver);
   });
 
   it("suggests a staffed daylight handover at the found location", () => {
