@@ -16,6 +16,9 @@ export const BOARD_LIMIT = 200;
  */
 export type MatchChange = (current: Match) => Match | null;
 
+/** A guarded change to one report; null leaves it untouched. */
+export type ReportChange = (current: Report) => Report | null;
+
 /** Persistence boundary. Firestore in production, in-memory for tests and local demos. */
 export interface Repository {
   readonly backend: "firestore" | "memory";
@@ -29,6 +32,8 @@ export interface Repository {
   openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]>;
   getReport(id: string): Promise<Report | null>;
   saveReport(report: Report): Promise<void>;
+  /** Apply a guarded change atomically (a transaction). Returns the committed report or null. */
+  updateReport(id: string, change: ReportChange): Promise<Report | null>;
   /** Newest matches for the case board (at most BOARD_LIMIT). */
   listMatches(): Promise<Match[]>;
   /** Every match that involves one report. */

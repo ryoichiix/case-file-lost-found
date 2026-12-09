@@ -13,7 +13,13 @@ import type {
 } from "@/lib/types";
 import { isMatchable } from "@/lib/recovery";
 import { federatedAuthClient } from "./gcp-auth";
-import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
+import {
+  BOARD_LIMIT,
+  type MatchChange,
+  type ReportChange,
+  type Repository,
+  type StoredImage,
+} from "./types";
 
 /** Optional per-environment prefix, e.g. "preview_" for isolated test data. */
 function collectionPrefix(): string {
@@ -101,6 +107,17 @@ export class FirestoreRepository implements Repository {
       .where("attributes.category", "==", category)
       .get();
     return snap.docs.map((d) => d.data()).filter((r) => isMatchable(r.status));
+  }
+
+  /** Read-check-write in one transaction, so concurrent report changes cannot be lost. */
+  updateReport(id: string, change: ReportChange): Promise<Report | null> {
+    return this.db.runTransaction(async (tx) => {
+      const ref = this.col<Report>("reports").doc(id);
+      const current = (await tx.get(ref)).data();
+      const next = current ? change(current) : null;
+      if (next) tx.set(ref, next);
+      return next;
+    });
   }
 
   listMatches(): Promise<Match[]> {

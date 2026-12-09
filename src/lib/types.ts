@@ -56,6 +56,8 @@ export interface Report {
   embedding: number[] | null;
   /** SHA-256 of the reporter's case key. Never sent to clients. */
   accessKeyHash: string | null;
+  /** Id of the match whose claimant won this item; one physical item has one handover. */
+  claimedBy?: string | null;
 }
 
 /** Client-safe view of a report: hidden details and contact are removed. */
@@ -93,7 +95,10 @@ export interface Match {
   score: MatchScore;
   status: MatchStatus;
   questions: string[];
+  /** Attempts admitted (reserved before grading). */
   attemptsUsed: number;
+  /** Attempts whose grading has finished; rejection waits until every admitted one is graded. */
+  attemptsGraded?: number;
   maxAttempts: number;
   lastFeedback: string | null;
   handover: Handover | null;

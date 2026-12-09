@@ -58,12 +58,10 @@ async function ensureEmbeddings(repo: Repository, reports: Report[]): Promise<Re
   const filled = new Map<string, Report>();
   for (const [i, r] of missing.entries()) {
     const embedding = vectors[i];
-    // Re-read after the slow model call so a concurrent status change is never overwritten.
-    const current = embedding ? await repo.getReport(r.id) : null;
-    if (!embedding || !current) continue;
-    const updated = { ...current, embedding };
-    filled.set(r.id, updated);
-    await repo.saveReport(updated);
+    if (!embedding) continue;
+    // Guarded write after the slow model call: concurrent status changes are never lost.
+    const updated = await repo.updateReport(r.id, (current) => ({ ...current, embedding }));
+    if (updated) filled.set(r.id, updated);
   }
   return reports.map((r) => filled.get(r.id) ?? r);
 }
@@ -105,10 +103,16 @@ async function notify(
   });
 }
 
-async function markVerifying(repo: Repository, report: Report, at: string): Promise<void> {
-  let r = advance(report, "candidate-found", "The detective agent found a likely match.", at);
-  r = advance(r, "verifying", "Ownership questions sent to the owner.", at);
-  await repo.saveReport(r);
+async function markVerifying(repo: Repository, id: string, at: string): Promise<void> {
+  await repo.updateReport(id, (report) => {
+    const found = advance(
+      report,
+      "candidate-found",
+      "The detective agent found a likely match.",
+      at,
+    );
+    return advance(found, "verifying", "Ownership questions sent to the owner.", at);
+  });
 }
 
 /** Server-enforced guardrails: the model can only open verifications the rules allow. */
@@ -139,10 +143,7 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
     claimKeyHash: null,
   };
   await ctx.repo.saveMatch(match);
-  for (const id of [lost.id, found.id]) {
-    const current = await ctx.repo.getReport(id);
-    if (current) await markVerifying(ctx.repo, current, at);
-  }
+  for (const id of [lost.id, found.id]) await markVerifying(ctx.repo, id, at);
   const pct = percent(candidate.score.total);
   await notify(
     ctx.repo,

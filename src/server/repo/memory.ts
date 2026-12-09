@@ -7,7 +7,13 @@ import type {
   ReportKind,
 } from "@/lib/types";
 import { isMatchable } from "@/lib/recovery";
-import { BOARD_LIMIT, type MatchChange, type Repository, type StoredImage } from "./types";
+import {
+  BOARD_LIMIT,
+  type MatchChange,
+  type ReportChange,
+  type Repository,
+  type StoredImage,
+} from "./types";
 
 const byNewest = <T extends { createdAt: string }>(a: T, b: T): number =>
   b.createdAt.localeCompare(a.createdAt);
@@ -42,6 +48,13 @@ export class MemoryRepository implements Repository {
   saveReport(report: Report): Promise<void> {
     this.reports.set(report.id, structuredClone(report));
     return Promise.resolve();
+  }
+  /** Synchronous read-check-write: atomic within one process, like a transaction. */
+  updateReport(id: string, change: ReportChange): Promise<Report | null> {
+    const current = this.reports.get(id);
+    const next = current ? change(structuredClone(current)) : null;
+    if (next) this.reports.set(id, structuredClone(next));
+    return copy(next);
   }
   listMatches(): Promise<Match[]> {
     return copy([...this.matches.values()].sort(byNewest).slice(0, BOARD_LIMIT));

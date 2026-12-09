@@ -1,9 +1,9 @@
-import { advance, reopen, suggestHandover } from "@/lib/recovery";
+import { advance, canAdvance, reopen, suggestHandover } from "@/lib/recovery";
 import type { CaseStatus, Handover, Match, Report } from "@/lib/types";
 import type { FinalVerdict } from "@/lib/verification/grade";
 import { hashKey, keyMatches, newAccessKey } from "@/server/access";
 import { gradeAnswers } from "@/server/agents/interrogator";
-import type { MatchChange, Repository } from "@/server/repo/types";
+import type { MatchChange, ReportChange, Repository } from "@/server/repo/types";
 
 type ServiceResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
@@ -17,8 +17,10 @@ async function advanceBoth(
 ): Promise<void> {
   const at = new Date().toISOString();
   for (const id of [match.lostId, match.foundId]) {
-    const report = await repo.getReport(id);
-    if (report) await repo.saveReport(advance(report, to, note, at));
+    // Guarded write: never clobbers a concurrent change, and a repeat is a no-op.
+    await repo.updateReport(id, (r) =>
+      canAdvance(r.status, to) ? advance(r, to, note, at) : null,
+    );
   }
 }
 
@@ -58,25 +60,57 @@ function applyVerdict(
 ): MatchChange {
   return (m) => {
     if (m.status !== "verifying") return null;
+    const graded = { ...m, attemptsGraded: (m.attemptsGraded ?? 0) + 1 };
     if (verdict.passed) {
       return {
-        ...m,
+        ...graded,
         status: "handover-arranged",
         handover,
         claimKeyHash,
         lastFeedback: verdict.feedback,
       };
     }
-    if (m.attemptsUsed >= m.maxAttempts) {
+    // Reject only when every admitted attempt has been graded: a pass may still be pending.
+    if (graded.attemptsGraded >= m.maxAttempts) {
       return {
-        ...m,
+        ...graded,
         status: "rejected",
         lastFeedback:
           "Verification failed after the maximum number of attempts. The case stays open for the true owner.",
       };
     }
-    return { ...m, lastFeedback: verdict.feedback };
+    return { ...graded, lastFeedback: verdict.feedback };
   };
+}
+
+const ALREADY_CLAIMED: FinalVerdict = {
+  passed: false,
+  feedback: "This item has already been handed over to a verified owner.",
+};
+
+const claimFor =
+  (matchId: string): ReportChange =>
+  (r) =>
+    (r.claimedBy ?? matchId) === matchId ? { ...r, claimedBy: matchId } : null;
+
+const releaseFor =
+  (matchId: string): ReportChange =>
+  (r) =>
+    r.claimedBy === matchId ? { ...r, claimedBy: null } : null;
+
+/**
+ * Atomically reserve both reports for this match: one physical item gets one handover.
+ * Fails (and undoes a half-claim) if a competing match already won either report.
+ */
+async function claimItem(repo: Repository, match: Match): Promise<boolean> {
+  if (!(await repo.updateReport(match.foundId, claimFor(match.id)))) return false;
+  if (await repo.updateReport(match.lostId, claimFor(match.id))) return true;
+  await repo.updateReport(match.foundId, releaseFor(match.id));
+  return false;
+}
+
+async function releaseItem(repo: Repository, match: Match): Promise<void> {
+  for (const id of [match.lostId, match.foundId]) await repo.updateReport(id, releaseFor(match.id));
 }
 
 /** Close the case, only from the handover-arranged state. */
@@ -142,6 +176,27 @@ async function reopenIfIdle(repo: Repository, rejected: Match): Promise<void> {
 }
 
 /**
+ * Grade one admitted attempt and commit the result. A passing answer must also win the
+ * item (one handover per physical item); returns the committed match and the claim key
+ * only when this attempt is the one that verified ownership.
+ */
+async function gradeAndCommit(
+  repo: Repository,
+  { match, found }: { match: Match; found: Report },
+  answers: string[],
+): Promise<{ committed: Match | null; claimKey: string | null }> {
+  const graded = await gradeAnswers(match.questions, answers, found.hiddenDetails);
+  const claimed = graded.passed && (await claimItem(repo, match));
+  const verdict = graded.passed && !claimed ? ALREADY_CLAIMED : graded;
+  const claimKey = newAccessKey();
+  const change = applyVerdict(verdict, suggestHandover(found, new Date()), hashKey(claimKey));
+  const committed = await repo.updateMatch(match.id, change);
+  const won = verdict.passed && committed?.status === "handover-arranged";
+  if (claimed && !won) await releaseItem(repo, match);
+  return { committed, claimKey: won ? claimKey : null };
+}
+
+/**
  * Grade the claimant's answers. The attempt is reserved atomically before grading and
  * the result is committed with a guarded transaction, so concurrent answers can neither
  * exceed the attempt limit nor overwrite a decision that was already made.
@@ -153,18 +208,14 @@ export async function submitAnswers(
 ): Promise<ServiceResult<AnswerOutcome>> {
   const loaded = await loadForGrading(repo, matchId);
   if (!loaded.ok) return loaded;
-  const { match, found } = loaded.value;
+  const { match } = loaded.value;
   if (answers.length !== match.questions.length) return fail(400, "Answer every question once.");
   if (!(await repo.updateMatch(matchId, reserveAttempt))) return fail(429, "No attempts left.");
-  const verdict = await gradeAnswers(match.questions, answers, found.hiddenDetails);
-  const claimKey = newAccessKey();
-  const change = applyVerdict(verdict, suggestHandover(found, new Date()), hashKey(claimKey));
-  const committed = await repo.updateMatch(matchId, change);
+  const { committed, claimKey } = await gradeAndCommit(repo, loaded.value, answers);
   await announce(repo, committed);
   // If another request decided the match first, report that stored decision as it is.
   const current = committed ?? (await repo.getMatch(matchId)) ?? match;
-  const passedHere = verdict.passed && committed?.status === "handover-arranged";
-  return { ok: true, value: { match: current, claimKey: passedHere ? claimKey : null } };
+  return { ok: true, value: { match: current, claimKey } };
 }
 
 /** A caller is a participant if a key matches the owner's, the finder's or the claimant's. */
@@ -191,12 +242,12 @@ export async function confirmReturn(
   if (!(await isParticipant(repo, match, keys))) {
     return fail(403, "Only the owner, the finder or the verified claimant can confirm.");
   }
-  const updated = await repo.updateMatch(matchId, markReturned);
-  if (!updated) {
-    const latest = await repo.getMatch(matchId);
-    if (latest?.status === "returned") return { ok: true, value: latest };
-    return fail(409, "A handover must be arranged before confirming the return.");
-  }
+  // A retry after a partial failure finds the match already returned and finishes the
+  // remaining (idempotent) report and notification writes.
+  const updated =
+    (await repo.updateMatch(matchId, markReturned)) ??
+    ((await repo.getMatch(matchId))?.status === "returned" ? await repo.getMatch(matchId) : null);
+  if (!updated) return fail(409, "A handover must be arranged before confirming the return.");
   await advanceBoth(repo, updated, "returned", "Item returned to its owner. Case closed.");
   await notifyBoth(repo, updated, "returned", "Case closed: the item is back with its owner.");
   return { ok: true, value: updated };
