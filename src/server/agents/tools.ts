@@ -106,8 +106,9 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
   if (!candidate) return "Rejected: candidate was not returned by search_candidates.";
   if (candidate.score.total < MATCH_THRESHOLD) return "Rejected: score below the match threshold.";
   if (ctx.opened.includes(candidateId)) return "Already opened for this candidate.";
-  if (ctx.opened.length >= MAX_VERIFICATIONS_PER_RUN)
+  if (ctx.opened.length >= MAX_VERIFICATIONS_PER_RUN) {
     return "Rejected: verification limit reached.";
+  }
   const other = await ctx.repo.getReport(candidateId);
   if (!other) return "Rejected: candidate no longer exists.";
   const [lost, found] = ctx.subject.kind === "lost" ? [ctx.subject, other] : [other, ctx.subject];

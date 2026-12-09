@@ -39,8 +39,9 @@ type UploadCheck = { ok: true; type: AllowedImageType } | { ok: false; error: st
 /** Validate an upload's size and real type before any processing. */
 export function checkUpload(bytes: Uint8Array): UploadCheck {
   if (bytes.length === 0) return { ok: false, error: "The photo is empty." };
-  if (bytes.length > MAX_UPLOAD_BYTES)
+  if (bytes.length > MAX_UPLOAD_BYTES) {
     return { ok: false, error: `The photo must be under ${LIMITS.uploadMegabytes} MB.` };
+  }
   const type = sniffImageType(bytes);
   if (!type) return { ok: false, error: "Only JPEG, PNG or WebP photos are accepted." };
   return { ok: true, type };
