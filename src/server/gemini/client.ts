@@ -29,7 +29,7 @@ export function getGemini(): GoogleGenAI | null {
 
 export const models = {
   get text(): string {
-    return process.env.GEMINI_MODEL ?? "gemini-3.6-flash";
+    return process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
   },
   get embedding(): string {
     return process.env.GEMINI_EMBEDDING_MODEL ?? "gemini-embedding-2";
