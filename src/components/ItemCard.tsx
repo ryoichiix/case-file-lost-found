@@ -40,14 +40,14 @@ export function ItemCard({ report }: { report: PublicReport }) {
             <KindBadge kind={report.kind} />
             <span className="text-xs text-muted">{STATUS_LABEL[report.status]}</span>
           </div>
-          <h3 className="mt-1 truncate font-semibold">
+          <h4 className="mt-1 truncate font-semibold">
             <Link
               href={`/cases/${report.id}`}
               className="after:absolute after:inset-0 after:content-[''] hover:underline"
             >
               {report.title}
             </Link>
-          </h3>
+          </h4>
           <p className="truncate text-sm text-muted">{placeName(report.placeId)}</p>
           <p className="text-xs text-muted">
             <time dateTime={report.occurredAt}>{formatWhen(report.occurredAt)}</time>

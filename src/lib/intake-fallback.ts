@@ -57,7 +57,6 @@ const BRANDS = [
   "adidas",
   "puma",
   "dell",
-  "hp",
   "lenovo",
   "asus",
   "milton",

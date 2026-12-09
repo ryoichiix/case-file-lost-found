@@ -112,7 +112,8 @@ export interface TraceStep {
 export interface AgentRun {
   id: string;
   reportId: string;
-  planner: "gemini" | "fallback";
+  /** "demo" marks illustrative history written by the seed data. */
+  planner: "gemini" | "fallback" | "demo";
   steps: TraceStep[];
   summary: string;
   createdAt: string;

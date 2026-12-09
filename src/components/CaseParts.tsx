@@ -70,7 +70,7 @@ export function StatusTimeline({
 export function NotificationList({ items }: { items: Notification[] }) {
   if (items.length === 0) return <p className="text-sm text-muted">No notifications yet.</p>;
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2" aria-live="polite">
       {items.map((n) => (
         <li key={n.id} className="rounded-md border border-line bg-ink/60 p-3 text-sm">
           <p>{n.message}</p>

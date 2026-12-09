@@ -11,6 +11,24 @@ interface Props {
   attemptsLeft: number;
 }
 
+interface AnswerResponse {
+  error?: string;
+  match?: { lastFeedback: string | null };
+  contacts?: Contacts | null;
+}
+
+/** Submit answers; keep released contacts in this session. Returns the message to announce. */
+async function sendAnswers(matchId: string, answers: string[]): Promise<string> {
+  const res = await fetch(`/api/matches/${matchId}/answers`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answers }),
+  });
+  const body = (await res.json()) as AnswerResponse;
+  if (body.contacts) rememberContacts(matchId, body.contacts);
+  return body.error ?? body.match?.lastFeedback ?? "Answers recorded.";
+}
+
 /** Ownership interrogation: the claimant answers the agent's questions. */
 export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
   const router = useRouter();
@@ -24,18 +42,7 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
     setBusy(true);
     setMessage("The Interrogator Agent is checking your answers.");
     try {
-      const res = await fetch(`/api/matches/${matchId}/answers`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
-      });
-      const body = (await res.json()) as {
-        error?: string;
-        match?: { lastFeedback: string | null };
-        contacts?: Contacts | null;
-      };
-      if (body.contacts) rememberContacts(matchId, body.contacts);
-      setMessage(body.error ?? body.match?.lastFeedback ?? "Answers recorded.");
+      setMessage(await sendAnswers(matchId, answers));
       router.refresh();
     } catch {
       setMessage("Network error. Please try again.");

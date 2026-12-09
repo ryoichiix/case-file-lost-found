@@ -289,7 +289,7 @@ function buildRun(match: Match, now: number): AgentRun {
   return {
     id: `run-${match.id}`,
     reportId: match.foundId,
-    planner: "gemini",
+    planner: "demo",
     createdAt: at,
     summary: `Matched ${match.foundId} to ${match.lostId} at ${Math.round(match.score.total * 100)}% and opened ownership verification.`,
     steps: [

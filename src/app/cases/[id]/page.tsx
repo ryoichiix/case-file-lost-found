@@ -6,10 +6,11 @@ import { NotificationList, StatusTimeline } from "@/components/CaseParts";
 import { KindBadge } from "@/components/ItemCard";
 import { MatchPanel } from "@/components/MatchPanel";
 import { formatWhen, placeName } from "@/lib/format";
-import type { PublicReport } from "@/lib/types";
+import type { ReactNode } from "react";
+import type { AgentRun, PublicReport } from "@/lib/types";
 import { idSchema } from "@/lib/validation";
 import { getRepository } from "@/server/repo";
-import { getCaseView } from "@/server/services/cases";
+import { getCaseView, type CaseView } from "@/server/services/cases";
 
 export const metadata: Metadata = { title: "Case file — Case File" };
 
@@ -64,75 +65,87 @@ function Dossier({ report }: { report: PublicReport }) {
   );
 }
 
+const PLANNER_LABEL: Record<AgentRun["planner"], string> = {
+  gemini: "Gemini function calling",
+  fallback: "deterministic fallback",
+  demo: "seeded demo history",
+};
+
+function EvidenceSection({ view }: { view: CaseView }) {
+  return (
+    <section aria-labelledby="evidence-heading" className="space-y-4">
+      <h2 id="evidence-heading" className="font-type text-2xl text-paper">
+        Evidence: potential matches
+      </h2>
+      {view.matches.length === 0 ? (
+        <p className="text-muted">
+          No confident match yet. The case stays open and the Detective Agent re-checks it whenever
+          a new report is filed.
+        </p>
+      ) : (
+        view.matches.map((m) => (
+          <MatchPanel key={m.match.id} view={m} subjectKind={view.report.kind} />
+        ))
+      )}
+    </section>
+  );
+}
+
+function TraceSection({ runs }: { runs: AgentRun[] }) {
+  return (
+    <section aria-labelledby="trace-heading" className="space-y-3">
+      <h2 id="trace-heading" className="font-type text-2xl text-paper">
+        Agent trace
+      </h2>
+      {runs.length === 0 ? (
+        <p className="text-sm text-muted">
+          This case was linked by another case&apos;s investigation.
+        </p>
+      ) : (
+        runs.map((run) => (
+          <div key={run.id} className="space-y-2">
+            <p className="text-sm text-muted">
+              Planner: {PLANNER_LABEL[run.planner]} · {run.summary}
+            </p>
+            <AgentTrace steps={run.steps} />
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+function SidePanel(props: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={props.id} className="rounded-lg border border-line bg-panel/80 p-4">
+      <h2 id={props.id} className="mb-3 font-type text-xl text-paper">
+        {props.title}
+      </h2>
+      {props.children}
+    </section>
+  );
+}
+
 export default async function CasePage(props: { params: Promise<{ id: string }> }) {
   const id = idSchema.safeParse((await props.params).id);
   if (!id.success) notFound();
   const view = await getCaseView(await getRepository(), id.data);
   if (!view) notFound();
-  const { report } = view;
   return (
     <div className="space-y-8">
-      <Dossier report={report} />
+      <Dossier report={view.report} />
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-8">
-          <section aria-labelledby="evidence-heading" className="space-y-4">
-            <h2 id="evidence-heading" className="font-type text-2xl text-paper">
-              Evidence: potential matches
-            </h2>
-            {view.matches.length === 0 ? (
-              <p className="text-muted">
-                No confident match yet. The case stays open and the Detective Agent re-checks it
-                whenever a new report is filed.
-              </p>
-            ) : (
-              view.matches.map((m) => (
-                <MatchPanel key={m.match.id} view={m} subjectKind={report.kind} />
-              ))
-            )}
-          </section>
-          <section aria-labelledby="trace-heading" className="space-y-3">
-            <h2 id="trace-heading" className="font-type text-2xl text-paper">
-              Agent trace
-            </h2>
-            {view.runs.length === 0 ? (
-              <p className="text-sm text-muted">
-                This case was linked by another case&apos;s investigation.
-              </p>
-            ) : (
-              view.runs.map((run) => (
-                <div key={run.id} className="space-y-2">
-                  <p className="text-sm text-muted">
-                    Planner:{" "}
-                    {run.planner === "gemini"
-                      ? "Gemini function calling"
-                      : "deterministic fallback"}{" "}
-                    · {run.summary}
-                  </p>
-                  <AgentTrace steps={run.steps} />
-                </div>
-              ))
-            )}
-          </section>
+          <EvidenceSection view={view} />
+          <TraceSection runs={view.runs} />
         </div>
         <aside className="space-y-8">
-          <section
-            aria-labelledby="status-heading"
-            className="rounded-lg border border-line bg-panel/80 p-4"
-          >
-            <h2 id="status-heading" className="mb-3 font-type text-xl text-paper">
-              Recovery timeline
-            </h2>
-            <StatusTimeline status={report.status} events={report.timeline} />
-          </section>
-          <section
-            aria-labelledby="notes-heading"
-            className="rounded-lg border border-line bg-panel/80 p-4"
-          >
-            <h2 id="notes-heading" className="mb-3 font-type text-xl text-paper">
-              Notifications
-            </h2>
+          <SidePanel id="status-heading" title="Recovery timeline">
+            <StatusTimeline status={view.report.status} events={view.report.timeline} />
+          </SidePanel>
+          <SidePanel id="notes-heading" title="Notifications">
             <NotificationList items={view.notifications} />
-          </section>
+          </SidePanel>
         </aside>
       </div>
     </div>

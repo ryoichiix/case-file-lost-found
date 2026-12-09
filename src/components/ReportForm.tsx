@@ -185,6 +185,29 @@ function PrivateFields(props: {
   );
 }
 
+/** Prefill the form with the demo example that matches a seeded open case. */
+function fillExample(f: HTMLFormElement, kind: ReportKind) {
+  const ex = EXAMPLES[kind];
+  const set = (name: string, value: string) => {
+    const el = f.elements.namedItem(name) as HTMLInputElement | null;
+    if (el) el.value = value;
+  };
+  set("title", ex.title);
+  set("description", ex.description);
+  set("placeId", ex.placeId);
+  set("contact", "demo visitor · demo@example.com");
+  set("hiddenDetails", ex.hidden);
+}
+
+/** Convert the local date-time input to an ISO timestamp with the visitor's offset. */
+function toSubmission(form: HTMLFormElement): FormData {
+  const data = new FormData(form);
+  const local = String(data.get("occurredLocal") ?? "");
+  data.delete("occurredLocal");
+  data.set("occurredAt", new Date(local).toISOString());
+  return data;
+}
+
 export function ReportForm({ kind }: { kind: ReportKind }) {
   const { phase, status, steps, caseId, submit } = useFileReport();
   const [preview, setPreview] = useState<string | null>(null);
@@ -193,25 +216,9 @@ export function ReportForm({ kind }: { kind: ReportKind }) {
 
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
-  function fillExample() {
-    const f = formRef.current;
-    if (!f) return;
-    const ex = EXAMPLES[kind];
-    (f.elements.namedItem("title") as HTMLInputElement).value = ex.title;
-    (f.elements.namedItem("description") as HTMLTextAreaElement).value = ex.description;
-    (f.elements.namedItem("placeId") as HTMLSelectElement).value = ex.placeId;
-    (f.elements.namedItem("contact") as HTMLInputElement).value = "demo visitor · demo@example.com";
-    const hidden = f.elements.namedItem("hiddenDetails") as HTMLTextAreaElement | null;
-    if (hidden) hidden.value = ex.hidden;
-  }
-
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const local = String(data.get("occurredLocal") ?? "");
-    data.delete("occurredLocal");
-    data.set("occurredAt", new Date(local).toISOString());
-    void submit(data);
+    void submit(toSubmission(e.currentTarget));
   }
 
   return (
@@ -224,7 +231,7 @@ export function ReportForm({ kind }: { kind: ReportKind }) {
         <input type="hidden" name="kind" value={kind} />
         <button
           type="button"
-          onClick={fillExample}
+          onClick={() => formRef.current && fillExample(formRef.current, kind)}
           className="rounded-md border border-line px-3 py-2 text-sm hover:border-amber"
         >
           Fill with a demo example

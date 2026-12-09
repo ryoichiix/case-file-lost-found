@@ -4,10 +4,11 @@ import { DailyBudget } from "@/lib/rate-limit";
 let client: GoogleGenAI | null | undefined;
 
 /**
- * Gemini client. On Cloud Run it uses Vertex AI with Application Default Credentials
- * (the service account), so no API key exists anywhere. Locally a GEMINI_API_KEY may be
- * used instead. Returns null when neither is configured, which switches every agent
- * to its deterministic fallback.
+ * Gemini client. In production (Vercel) it uses the Gemini Developer API with
+ * GEMINI_API_KEY from an encrypted environment variable. Setting
+ * GOOGLE_GENAI_USE_VERTEXAI=true switches to Vertex AI with Application Default
+ * Credentials instead. Returns null when neither is configured, which switches every
+ * agent to its deterministic fallback.
  */
 export function getGemini(): GoogleGenAI | null {
   if (client !== undefined) return client;

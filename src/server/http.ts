@@ -6,9 +6,17 @@ export const reportLimiter = new RateLimiter(6, 60_000);
 export const answerLimiter = new RateLimiter(10, 60_000);
 export const actionLimiter = new RateLimiter(30, 60_000);
 
+/**
+ * Client identity for rate limiting. Prefers headers set by the hosting edge
+ * (Vercel overwrites these, so clients cannot spoof them).
+ */
 export function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || "anonymous";
+  const h = request.headers;
+  const ip =
+    h.get("x-vercel-forwarded-for") ??
+    h.get("x-real-ip") ??
+    h.get("x-forwarded-for")?.split(",")[0];
+  return ip?.trim() || "anonymous";
 }
 
 export function jsonError(status: number, error: string): NextResponse {
