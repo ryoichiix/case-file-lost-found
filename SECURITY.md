@@ -43,7 +43,9 @@ Case File handles photos of personal belongings, contact details and ownership s
 
 - Deployed on Vercel over HTTPS only. The Gemini key is an encrypted production environment variable, readable only by server functions.
 - Contacts are never part of a case page. They are released only in the response to a successful verification and kept in that visitor's browser session (`src/components/PrivateContacts.tsx`).
-- Verification attempts are reserved atomically (a Firestore transaction) before grading, so parallel requests cannot exceed the limit (`src/server/repo/firestore.ts`).
+- **Participant keys instead of accounts.** Filing a report returns a random case key, and passing verification returns a claim key. Only SHA-256 hashes are stored, compared in constant time, and never sent to other visitors. Confirming a return requires one of these keys, and a retry after success is a no-op that adds no notifications (`src/server/access.ts`, `confirmReturn` in `src/server/services/matches.ts`).
+- **Consistent decisions under concurrency.** Each verification attempt is reserved, and each grading result committed, with a guarded Firestore transaction. A late answer can neither exceed the attempt limit nor undo a decision another request already made. Notifications have deterministic ids, so retries cannot duplicate them (`updateMatch` in `src/server/repo/firestore.ts`).
+- **No silent data loss.** If the configured database is unreachable, the API answers 503 with `Retry-After` and retries the database on the next request. It never acknowledges a report that was only held in memory (`src/server/repo/index.ts`, `withRepository` in `src/server/http.ts`).
 - For found items, public attributes that would reveal the finder's private detail are redacted before storage (`redactSecret` in `src/lib/verification/grade.ts`).
 
 ## Known limitations

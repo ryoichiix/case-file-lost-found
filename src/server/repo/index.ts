@@ -19,20 +19,30 @@ interface Holder {
 const shared = globalThis as typeof globalThis & { __caseFile?: Holder };
 const holder: Holder = (shared.__caseFile ??= {});
 
-async function init(): Promise<Repository> {
-  if (process.env.DATA_BACKEND === "firestore") {
-    try {
-      const repo = new FirestoreRepository();
-      if (await demoNeedsReset(repo)) await restoreDemo(repo);
-      holder.checkedAt = Date.now();
-      log.info("repo.ready", { backend: "firestore" });
-      return repo;
-    } catch (err) {
-      // Not cached: the next request retries Firestore instead of staying on memory.
-      log.error("repo.firestore.unavailable", { error: errorMessage(err) });
-      holder.repo = undefined;
-    }
+/** Thrown when the configured database is unreachable; routes answer 503 so clients retry. */
+export class StorageUnavailableError extends Error {
+  constructor() {
+    super("Storage is temporarily unavailable.");
   }
+}
+
+async function initFirestore(): Promise<Repository> {
+  try {
+    const repo = new FirestoreRepository();
+    if (await demoNeedsReset(repo)) await restoreDemo(repo);
+    holder.checkedAt = Date.now();
+    log.info("repo.ready", { backend: "firestore" });
+    return repo;
+  } catch (err) {
+    // Never fall back to memory here: a write would look saved and then vanish.
+    log.error("repo.firestore.unavailable", { error: errorMessage(err) });
+    throw new StorageUnavailableError();
+  }
+}
+
+/** Memory mode is for intentional local or demo runs (DATA_BACKEND unset or "memory"). */
+async function init(): Promise<Repository> {
+  if (process.env.DATA_BACKEND === "firestore") return initFirestore();
   const repo = new MemoryRepository();
   await seedRepository(repo);
   log.info("repo.ready", { backend: "memory" });
@@ -50,16 +60,26 @@ async function keepDemoUsable(repo: Repository): Promise<void> {
   }
 }
 
-/** Shared repository: Firestore when configured, otherwise a seeded in-memory store. */
+/**
+ * Shared repository: Firestore when configured (throws StorageUnavailableError if it is
+ * unreachable), otherwise a seeded in-memory store.
+ */
 export async function getRepository(): Promise<Repository> {
   const pending = (holder.repo ??= init());
-  const repo = await pending;
+  let repo: Repository;
+  try {
+    repo = await pending;
+  } catch (err) {
+    // Do not cache a failure: the next request retries the database.
+    if (holder.repo === pending) holder.repo = undefined;
+    throw err;
+  }
   if (repo.backend === "firestore") await keepDemoUsable(repo);
   return repo;
 }
 
-/** Test hook: replace the repository with a fresh one. */
-export function setRepositoryForTests(repo: Repository): void {
-  holder.repo = Promise.resolve(repo);
+/** Test hook: replace the repository, or pass null to force a fresh initialisation. */
+export function setRepositoryForTests(repo: Repository | null): void {
+  holder.repo = repo ? Promise.resolve(repo) : undefined;
   holder.checkedAt = Date.now();
 }

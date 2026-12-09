@@ -64,8 +64,11 @@ async function ensureEmbeddings(repo: Repository, reports: Report[]): Promise<Re
 }
 
 export async function searchCandidates(ctx: ToolContext): Promise<string> {
-  const all = await ctx.repo.listReports();
-  const pool = all.filter((r) => r.kind !== ctx.subject.kind && r.status !== "returned");
+  // Category-mismatched candidates are capped below the threshold by the scorer, so only
+  // same-category open reports can ever qualify. Querying them directly keeps old cases
+  // searchable no matter how many newer, unrelated reports exist.
+  const kind = ctx.subject.kind === "lost" ? "found" : "lost";
+  const pool = await ctx.repo.openCandidates(kind, ctx.subject.attributes.category);
   const embedded = await ensureEmbeddings(ctx.repo, pool);
   ctx.candidates = rankCandidates(ctx.subject, embedded);
   if (ctx.candidates.length === 0) return "No open reports of the opposite kind.";
@@ -119,6 +122,7 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
     lastFeedback: null,
     handover: null,
     createdAt: at,
+    claimKeyHash: null,
   };
   await ctx.repo.saveMatch(match);
   for (const id of [lost.id, found.id]) {

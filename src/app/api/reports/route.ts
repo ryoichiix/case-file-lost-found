@@ -1,7 +1,13 @@
-import { reportInputSchema } from "@/lib/validation";
-import { clientKey, jsonError, reportLimiter, tooManyRequests } from "@/server/http";
+import { reportInputSchema, type ReportInput } from "@/lib/validation";
+import {
+  clientKey,
+  jsonError,
+  reportLimiter,
+  tooManyRequests,
+  withRepository,
+} from "@/server/http";
 import { errorMessage, log } from "@/server/logger";
-import { getRepository } from "@/server/repo";
+import type { Repository } from "@/server/repo/types";
 import { processUpload, type ProcessedImage } from "@/server/services/images";
 import { fileReport, type ProgressEvent } from "@/server/services/reports";
 
@@ -41,17 +47,24 @@ export async function POST(request: Request) {
   }
   const image = await readImage(form);
   if (image && "error" in image) return jsonError(400, image.error);
-  const repo = await getRepository();
+  return withRepository(async (repo) => streamReport(repo, input.data, image));
+}
+
+/** Stream progress events; the report is acknowledged ("saved") only after it is persisted. */
+function streamReport(repo: Repository, input: ReportInput, image: ProcessedImage | null) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const emit = (e: ProgressEvent | { type: "error"; message: string }) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(e)}\n`));
       try {
-        await fileReport(repo, input.data, image, emit);
+        await fileReport(repo, input, image, emit);
       } catch (err) {
         log.error("report.failed", { error: errorMessage(err) });
-        emit({ type: "error", message: "Something went wrong while filing the report." });
+        emit({
+          type: "error",
+          message: "Something went wrong while filing the report. Please retry.",
+        });
       } finally {
         controller.close();
       }

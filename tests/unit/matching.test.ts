@@ -9,6 +9,7 @@ import {
 } from "@/lib/matching/signals";
 import { haversineKm } from "@/lib/geo";
 import type { PublicAttributes, Report } from "@/lib/types";
+import type { ToolContext } from "@/server/agents/tools";
 
 const attrs = (over: Partial<PublicAttributes> = {}): PublicAttributes => ({
   category: "phone",
@@ -36,6 +37,7 @@ const report = (over: Partial<Report>): Report => ({
   status: "reported",
   timeline: [],
   embedding: null,
+  accessKeyHash: null,
   ...over,
 });
 
@@ -140,5 +142,41 @@ describe("rankCandidates", () => {
     const subject = report({ id: "lost-1" });
     const pool = ["a", "b", "c", "d"].map((id) => report({ id, kind: "found" }));
     expect(rankCandidates(subject, pool, 2)).toHaveLength(2);
+  });
+});
+
+describe("old open cases stay searchable", () => {
+  it("matches an older open case after 200 newer unrelated reports", async () => {
+    const { MemoryRepository } = await import("@/server/repo/memory");
+    const { searchCandidates } = await import("@/server/agents/tools");
+    const repo = new MemoryRepository();
+    const old = report({
+      id: "found-old-phone",
+      kind: "found",
+      createdAt: "2026-11-30T09:00:00.000Z",
+      occurredAt: "2026-12-01T11:00:00.000Z",
+    });
+    await repo.saveReport(old);
+    for (let i = 0; i < 200; i++) {
+      await repo.saveReport(
+        report({
+          id: `found-bottle-${i}`,
+          kind: "found",
+          title: "Water bottle",
+          createdAt: new Date(Date.parse("2026-12-05T00:00:00Z") + i * 60_000).toISOString(),
+          attributes: attrs({ category: "bottle", brand: null }),
+        }),
+      );
+    }
+    expect((await repo.listReports()).some((r) => r.id === old.id)).toBe(false);
+    const ctx: ToolContext = {
+      repo,
+      subject: report({ id: "lost-phone" }),
+      candidates: [],
+      opened: [],
+      now: () => new Date(),
+    };
+    await searchCandidates(ctx);
+    expect(ctx.candidates[0]?.id).toBe("found-old-phone");
   });
 });

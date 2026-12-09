@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { readNdjson } from "@/lib/ndjson";
 import type { TraceStep } from "@/lib/types";
+import { rememberCaseKey } from "./participantKeys";
 
 export type Phase = "idle" | "intake" | "investigate" | "done" | "error";
 
@@ -13,6 +14,7 @@ interface StreamEvent {
   step?: TraceStep;
   reportId?: string;
   intake?: "gemini" | "fallback";
+  accessKey?: string;
   summary?: string;
 }
 
@@ -33,6 +35,7 @@ export function useFileReport() {
       setPhase(e.stage === "intake" ? "intake" : "investigate");
       setStatus(e.message ?? "");
     } else if (e.type === "saved" && e.reportId) {
+      if (e.accessKey) rememberCaseKey(e.reportId, e.accessKey);
       setCaseId(e.reportId);
       setStatus(`Case saved. ${INTAKE_LABEL[e.intake ?? "fallback"]}`);
     } else if (e.type === "step" && e.step) {

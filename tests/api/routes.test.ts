@@ -183,12 +183,8 @@ describe("ownership verification and recovery", () => {
     const page = await (await getCase(new Request("http://t"), params("case-l-wallet"))).text();
     expect(page).not.toContain("Station volunteer desk");
     expect(body.match.handover.placeName).toBe("HITEC City Metro Station");
-
-    const closed = await postReturn(
-      new Request("http://t", { method: "POST" }),
-      params("match-wallet"),
-    );
-    expect(await closed.json()).toEqual({ status: "returned" });
+    expect(body.claimKey).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(page).not.toContain(body.claimKey);
   });
 
   it("rejects the claim after the maximum number of wrong attempts", async () => {
@@ -197,14 +193,6 @@ describe("ownership verification and recovery", () => {
     );
     for (let i = 0; i < 3; i++) await answer("match-wallet", ["some cash", "a bus ticket"]);
     const res = await answer("match-wallet", ["metro card", "retriever"]);
-    expect(res.status).toBe(409);
-  });
-
-  it("cannot confirm a return before a handover is arranged", async () => {
-    const res = await postReturn(
-      new Request("http://t", { method: "POST" }),
-      params("match-wallet"),
-    );
     expect(res.status).toBe(409);
   });
 });
@@ -252,5 +240,101 @@ describe("rate limiting and images", () => {
     expect(ok.headers.get("cache-control")).toContain("immutable");
     expect((await getImage(new Request("http://t"), params("case-none"))).status).toBe(404);
     expect((await getImage(new Request("http://t"), params("../../x"))).status).toBe(400);
+  });
+});
+
+const PASS = json({ pass: true, confidence: 0.92, rationale: "Specific match." });
+const FAIL = json({ pass: false, confidence: 0.1, rationale: "No." });
+const RIGHT = ["A Hyderabad metro smart card", "A photo of my golden retriever"];
+
+function confirm(matchId: string, keys: string[] | null) {
+  return postReturn(
+    new Request("http://t", {
+      method: "POST",
+      body: keys ? JSON.stringify({ keys }) : null,
+      headers: { "x-forwarded-for": `10.2.0.${++ip}` },
+    }),
+    params(matchId),
+  );
+}
+
+async function verifiedClaim(): Promise<string> {
+  fake.generateContent.mockResolvedValueOnce(PASS);
+  const body = await (await answer("match-wallet", RIGHT)).json();
+  return body.claimKey as string;
+}
+
+async function notificationCount(reportId: string): Promise<number> {
+  const view = await (await getCase(new Request("http://t"), params(reportId))).json();
+  return view.notifications.length;
+}
+
+describe("return confirmation is limited to participants", () => {
+  it("denies an unrelated visitor with no key or a made-up key", async () => {
+    await verifiedClaim();
+    expect((await confirm("match-wallet", null)).status).toBe(403);
+    expect((await confirm("match-wallet", ["x".repeat(32)])).status).toBe(403);
+    const view = await (await getCase(new Request("http://t"), params("case-l-wallet"))).json();
+    expect(view.matches[0].match.status).toBe("handover-arranged");
+  });
+
+  it("lets the verified claimant close the case, and a retry adds no notifications", async () => {
+    const claimKey = await verifiedClaim();
+    expect(await (await confirm("match-wallet", [claimKey])).json()).toEqual({
+      status: "returned",
+    });
+    const before = await notificationCount("case-l-wallet");
+    const retry = await confirm("match-wallet", [claimKey]);
+    expect(await retry.json()).toEqual({ status: "returned" });
+    expect(await notificationCount("case-l-wallet")).toBe(before);
+  });
+
+  it("lets the finder close the case with the case key issued when they filed", async () => {
+    fake.enabled = false;
+    const out = await events(await postReport(reportForm(foundPhone)));
+    const saved = out.find((e) => e.type === "saved") as { reportId: string; accessKey: string };
+    const view = await (await getCase(new Request("http://t"), params(saved.reportId))).json();
+    const matchId = view.matches[0].match.id as string;
+    expect(JSON.stringify(view)).not.toContain(saved.accessKey);
+    expect((await confirm(matchId, [saved.accessKey])).status).toBe(409);
+    await answer(matchId, ["A beach at sunset on the lock screen", "a cracked corner"]);
+    expect((await confirm(matchId, [saved.accessKey])).status).toBe(200);
+  });
+});
+
+/** A grading call that the test resolves later, to control completion order. */
+function deferredGrades() {
+  const resolvers: ((v: unknown) => void)[] = [];
+  fake.generateContent.mockImplementation(() => new Promise((r) => resolvers.push(r)));
+  return resolvers;
+}
+
+describe("concurrent grading keeps one consistent decision", () => {
+  it.each([
+    ["the correct answer finishes first", [0, 1]],
+    ["the wrong answer finishes first", [1, 0]],
+  ])("ends verified when %s", async (_label, order) => {
+    const resolvers = deferredGrades();
+    const pending = [answer("match-wallet", RIGHT), answer("match-wallet", ["cash", "a ticket"])];
+    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    const outcomes = [PASS, FAIL];
+    for (const i of order) {
+      resolvers[i](outcomes[i]);
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    const [right, wrong] = await Promise.all(pending.map(async (p) => (await p).json()));
+    expect(right.claimKey).toBeTruthy();
+    expect(wrong.claimKey).toBeNull();
+    expect(wrong.contacts).toBeNull();
+    const view = await (await getCase(new Request("http://t"), params("case-l-wallet"))).json();
+    const match = view.matches[0].match;
+    expect(match.status).toBe("handover-arranged");
+    expect(match.attemptsUsed).toBe(2);
+    const statuses = view.report.timeline.map((e: { status: string }) => e.status);
+    expect(statuses.filter((st: string) => st === "verified")).toHaveLength(1);
+    const verifiedNotes = view.notifications.filter((n: { message: string }) =>
+      n.message.startsWith("Ownership verified"),
+    );
+    expect(verifiedNotes).toHaveLength(1);
   });
 });

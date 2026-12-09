@@ -5,7 +5,8 @@ import type { CaseMatchView } from "@/server/services/cases";
 import { SignalBars } from "./CaseParts";
 import { KindBadge } from "./ItemCard";
 import { PrivateContacts } from "./PrivateContacts";
-import { ConfirmReturn, VerifyForm } from "./VerifyForm";
+import { ConfirmReturn } from "./ConfirmReturn";
+import { VerifyForm } from "./VerifyForm";
 
 function Recovery({ view }: { view: CaseMatchView }) {
   const { match } = view;
@@ -22,7 +23,9 @@ function Recovery({ view }: { view: CaseMatchView }) {
         <dd>{match.handover.window}</dd>
       </dl>
       <PrivateContacts matchId={match.id} />
-      {match.status === "handover-arranged" ? <ConfirmReturn matchId={match.id} /> : null}
+      {match.status === "handover-arranged" ? (
+        <ConfirmReturn matchId={match.id} lostId={match.lostId} foundId={match.foundId} />
+      ) : null}
     </div>
   );
 }

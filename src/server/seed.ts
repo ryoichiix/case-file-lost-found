@@ -222,6 +222,7 @@ function toReport(s: SeedItem, now: number): Report {
     status: s.status,
     timeline: buildTimeline(s.status, createdAt),
     embedding: null,
+    accessKeyHash: null,
   };
 }
 
@@ -281,6 +282,7 @@ function buildMatch(
     lastFeedback: verified ? "Ownership verified." : null,
     handover: verified ? suggestHandover(found, new Date(now)) : null,
     createdAt: found.createdAt,
+    claimKeyHash: null,
   };
 }
 

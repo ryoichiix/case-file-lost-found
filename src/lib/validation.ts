@@ -37,6 +37,14 @@ export const answersInputSchema = z.object({
 
 export const idSchema = z.string().regex(/^[a-z0-9-]{3,64}$/);
 
+/** Case or claim keys presented to prove participation (base64url, 32 chars). */
+export const returnInputSchema = z.object({
+  keys: z
+    .array(z.string().regex(/^[A-Za-z0-9_-]{20,64}$/))
+    .min(1)
+    .max(3),
+});
+
 /** Schema the Intake Agent's JSON output must satisfy. */
 export const intakeOutputSchema = z.object({
   category: z.enum(ITEM_CATEGORIES),

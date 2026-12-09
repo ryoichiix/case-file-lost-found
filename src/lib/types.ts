@@ -54,10 +54,15 @@ export interface Report {
   status: CaseStatus;
   timeline: CaseEvent[];
   embedding: number[] | null;
+  /** SHA-256 of the reporter's case key. Never sent to clients. */
+  accessKeyHash: string | null;
 }
 
 /** Client-safe view of a report: hidden details and contact are removed. */
-export type PublicReport = Omit<Report, "hiddenDetails" | "contact" | "embedding">;
+export type PublicReport = Omit<
+  Report,
+  "hiddenDetails" | "contact" | "embedding" | "accessKeyHash"
+>;
 
 export interface SignalBreakdown {
   semantic: number;
@@ -93,7 +98,12 @@ export interface Match {
   lastFeedback: string | null;
   handover: Handover | null;
   createdAt: string;
+  /** SHA-256 of the verified claimant's key. Never sent to clients. */
+  claimKeyHash: string | null;
 }
+
+/** Client-safe match: the claim key hash is removed. */
+export type PublicMatch = Omit<Match, "claimKeyHash">;
 
 /** Contact details, released only to the claimant who just passed verification. */
 export interface Contacts {

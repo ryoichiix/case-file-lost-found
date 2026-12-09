@@ -1,10 +1,10 @@
-import type { AgentRun, Match, Notification, PublicReport } from "@/lib/types";
+import type { AgentRun, Match, Notification, PublicMatch, PublicReport } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
 import { DEMO_HINTS } from "@/server/seed";
-import { toPublicReport } from "./views";
+import { toPublicMatch, toPublicReport } from "./views";
 
 export interface CaseMatchView {
-  match: Match;
+  match: PublicMatch;
   counterpart: PublicReport;
   demoHint: string | null;
 }
@@ -20,15 +20,14 @@ export interface CaseView {
 export async function getCaseView(repo: Repository, id: string): Promise<CaseView | null> {
   const report = await repo.getReport(id);
   if (!report) return null;
-  const all = await repo.listMatches();
-  const related = all.filter((m) => m.lostId === id || m.foundId === id);
+  const related = await repo.matchesForReport(id);
   const matches: CaseMatchView[] = [];
   for (const m of related) {
     const otherId = m.lostId === id ? m.foundId : m.lostId;
     const other = await repo.getReport(otherId);
     if (!other) continue;
     matches.push({
-      match: m,
+      match: toPublicMatch(m),
       counterpart: toPublicReport(other),
       demoHint: DEMO_HINTS[m.id] ?? null,
     });

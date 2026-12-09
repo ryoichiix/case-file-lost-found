@@ -1,11 +1,15 @@
-import type { Contacts, Match, PublicReport, Report } from "@/lib/types";
+import type { Contacts, Match, PublicMatch, PublicReport, Report } from "@/lib/types";
 
 /** Strip secrets before anything leaves the server. */
 export function toPublicReport(report: Report): PublicReport {
-  const { hiddenDetails: _hidden, contact: _contact, embedding: _embedding, ...rest } = report;
-  void _hidden;
-  void _contact;
-  void _embedding;
+  const {
+    hiddenDetails: _hidden,
+    contact: _contact,
+    embedding: _embedding,
+    accessKeyHash: _key,
+    ...rest
+  } = report;
+  void [_hidden, _contact, _embedding, _key];
   return rest;
 }
 
@@ -26,4 +30,10 @@ export function revealContacts(
 ): Contacts | null {
   if (!UNLOCKED.has(match.status) || !lost || !found) return null;
   return { owner: lost.contact, finder: found.contact };
+}
+
+export function toPublicMatch(match: Match): PublicMatch {
+  const { claimKeyHash: _claim, ...rest } = match;
+  void _claim;
+  return rest;
 }

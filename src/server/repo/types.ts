@@ -1,19 +1,34 @@
-import type { AgentRun, Match, Notification, Report } from "@/lib/types";
+import type { AgentRun, ItemCategory, Match, Notification, Report, ReportKind } from "@/lib/types";
 
-/** Persistence boundary. Firestore in production, in-memory for tests and local runs. */
+/** How many of the newest reports or matches the case board lists. */
+export const BOARD_LIMIT = 200;
+
+/**
+ * A guarded change to one match. Return the new match to commit it, or null to leave
+ * the stored match untouched (for example, because another request already decided it).
+ */
+export type MatchChange = (current: Match) => Match | null;
+
+/** Persistence boundary. Firestore in production, in-memory for tests and local demos. */
 export interface Repository {
   readonly backend: "firestore" | "memory";
+  /** Newest reports for the case board (at most BOARD_LIMIT). */
   listReports(): Promise<Report[]>;
+  /**
+   * Every open report of one kind and category, however old. Matching uses this, so an
+   * old open case is never pushed out by newer, unrelated reports.
+   */
+  openCandidates(kind: ReportKind, category: ItemCategory): Promise<Report[]>;
   getReport(id: string): Promise<Report | null>;
   saveReport(report: Report): Promise<void>;
+  /** Newest matches for the case board (at most BOARD_LIMIT). */
   listMatches(): Promise<Match[]>;
+  /** Every match that involves one report. */
+  matchesForReport(reportId: string): Promise<Match[]>;
   getMatch(id: string): Promise<Match | null>;
   saveMatch(match: Match): Promise<void>;
-  /**
-   * Atomically use up one verification attempt. Returns the updated match, or null if
-   * it is not awaiting verification or has no attempts left.
-   */
-  reserveAttempt(matchId: string): Promise<Match | null>;
+  /** Apply a guarded change atomically (a transaction). Returns the committed match or null. */
+  updateMatch(id: string, change: MatchChange): Promise<Match | null>;
   deleteMatch(id: string): Promise<void>;
   saveRun(run: AgentRun): Promise<void>;
   runsForReport(reportId: string): Promise<AgentRun[]>;
