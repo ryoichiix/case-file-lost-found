@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import { isContacts, isRecord, stringField } from "@/lib/guards";
+import { LIMITS } from "@/lib/limits";
 import { rememberClaimKey } from "@/components/shared/participantKeys";
 import { rememberContacts } from "./PrivateContacts";
 
@@ -68,7 +69,7 @@ export function VerifyForm({ matchId, questions, attemptsLeft }: Props) {
             id={`${matchId}-a${i}`}
             name={`a${i}`}
             required
-            maxLength={200}
+            maxLength={LIMITS.answer.max}
             autoComplete="off"
             className="mt-1 w-full rounded-md border border-line bg-ink px-3 py-2"
           />

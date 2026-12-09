@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { LIMITS } from "@/lib/limits";
 import { PLACES } from "@/lib/places";
 import type { ReportKind } from "@/lib/types";
 
-const input =
+const inputClass =
   "mt-1 w-full rounded-md border border-line bg-ink px-3 py-2 text-text placeholder:text-muted/70";
 
 /** A labelled form control with an optional hint linked by id. */
@@ -51,9 +52,9 @@ export function ItemFields({ kind }: { kind: ReportKind }) {
           id="title"
           name="title"
           required
-          minLength={3}
-          maxLength={80}
-          className={input}
+          minLength={LIMITS.title.min}
+          maxLength={LIMITS.title.max}
+          className={inputClass}
           placeholder="e.g. Black leather wallet"
         />
       </Field>
@@ -66,10 +67,10 @@ export function ItemFields({ kind }: { kind: ReportKind }) {
           id="description"
           name="description"
           required
-          minLength={10}
-          maxLength={600}
+          minLength={LIMITS.description.min}
+          maxLength={LIMITS.description.max}
           rows={4}
-          className={input}
+          className={inputClass}
           aria-describedby="description-hint"
         />
       </Field>
@@ -78,7 +79,7 @@ export function ItemFields({ kind }: { kind: ReportKind }) {
           id="placeId"
           label={kind === "lost" ? "Where did you lose it?" : "Where did you find it?"}
         >
-          <select id="placeId" name="placeId" required className={input}>
+          <select id="placeId" name="placeId" required className={inputClass}>
             {PLACES.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -96,11 +97,40 @@ export function ItemFields({ kind }: { kind: ReportKind }) {
             type="datetime-local"
             required
             defaultValue={localNow()}
-            className={input}
+            className={inputClass}
           />
         </Field>
       </div>
     </>
+  );
+}
+
+/** Optional photo with a local preview; the preview shows a scan line during intake. */
+function PhotoField(props: {
+  scanning: boolean;
+  preview: string | null;
+  onPhoto: (url: string | null) => void;
+}) {
+  return (
+    <Field
+      id="photo"
+      label="Photo (optional)"
+      hint={`JPEG, PNG or WebP, up to ${LIMITS.uploadMegabytes} MB.`}
+    >
+      <input
+        id="photo"
+        name="photo"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        aria-describedby="photo-hint"
+        className={`${inputClass} file:mr-3 file:rounded file:border-0 file:bg-panel-2 file:px-3 file:py-1 file:text-text`}
+        onChange={(e) => {
+          const file = e.target.files?.item(0);
+          props.onPhoto(file ? URL.createObjectURL(file) : null);
+        }}
+      />
+      <PhotoPreview url={props.preview} scanning={props.scanning} />
+    </Field>
   );
 }
 
@@ -114,21 +144,7 @@ export function PrivateFields(props: {
   const { kind } = props;
   return (
     <>
-      <Field id="photo" label="Photo (optional)" hint="JPEG, PNG or WebP, up to 4 MB.">
-        <input
-          id="photo"
-          name="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aria-describedby="photo-hint"
-          className={`${input} file:mr-3 file:rounded file:border-0 file:bg-panel-2 file:px-3 file:py-1 file:text-text`}
-          onChange={(e) => {
-            const file = e.target.files?.item(0);
-            props.onPhoto(file ? URL.createObjectURL(file) : null);
-          }}
-        />
-        <PhotoPreview url={props.preview} scanning={props.scanning} />
-      </Field>
+      <PhotoField scanning={props.scanning} preview={props.preview} onPhoto={props.onPhoto} />
       {kind === "found" ? (
         <Field
           id="hiddenDetails"
@@ -139,10 +155,10 @@ export function PrivateFields(props: {
             id="hiddenDetails"
             name="hiddenDetails"
             required
-            minLength={5}
-            maxLength={300}
+            minLength={LIMITS.hiddenDetails.min}
+            maxLength={LIMITS.hiddenDetails.max}
             rows={2}
-            className={input}
+            className={inputClass}
             aria-describedby="hiddenDetails-hint"
           />
         </Field>
@@ -156,9 +172,9 @@ export function PrivateFields(props: {
           id="contact"
           name="contact"
           required
-          minLength={3}
-          maxLength={120}
-          className={input}
+          minLength={LIMITS.contact.min}
+          maxLength={LIMITS.contact.max}
+          className={inputClass}
           aria-describedby="contact-hint"
         />
       </Field>

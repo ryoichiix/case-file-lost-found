@@ -1,38 +1,40 @@
 import { z } from "zod";
 import { PLACE_IDS } from "@/lib/places";
+import { LIMITS } from "@/lib/limits";
 import { DAY_MS } from "@/lib/time";
 import { ITEM_CATEGORIES } from "@/lib/types";
 
-const MAX_REPORT_AGE_DAYS = 60;
-
-const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
+const trimmed = ({ min, max }: { min: number; max: number }) => z.string().trim().min(min).max(max);
 
 /** Fields of the "report an item" form (the photo is validated separately). */
 export const reportInputSchema = z
   .object({
     kind: z.enum(["lost", "found"]),
-    title: trimmed(3, 80),
-    description: trimmed(10, 600),
+    title: trimmed(LIMITS.title),
+    description: trimmed(LIMITS.description),
     placeId: z.enum(PLACE_IDS),
     occurredAt: z.iso.datetime({ offset: true, local: true }),
-    hiddenDetails: z.string().trim().max(300).default(""),
-    contact: trimmed(3, 120),
+    hiddenDetails: z.string().trim().max(LIMITS.hiddenDetails.max).default(""),
+    contact: trimmed(LIMITS.contact),
   })
-  .refine((v) => v.kind === "lost" || v.hiddenDetails.length >= 5, {
+  .refine((v) => v.kind === "lost" || v.hiddenDetails.length >= LIMITS.hiddenDetails.min, {
     error: "Finders must record at least one private detail only the owner would know.",
     path: ["hiddenDetails"],
   })
   .refine(
     (v) => {
       const t = Date.parse(v.occurredAt);
-      return t <= Date.now() + DAY_MS && t >= Date.now() - MAX_REPORT_AGE_DAYS * DAY_MS;
+      return t <= Date.now() + DAY_MS && t >= Date.now() - LIMITS.reportAgeDays * DAY_MS;
     },
-    { error: "Date must be within the last 60 days.", path: ["occurredAt"] },
+    {
+      error: `Date must be within the last ${LIMITS.reportAgeDays} days.`,
+      path: ["occurredAt"],
+    },
   );
 export type ReportInput = z.infer<typeof reportInputSchema>;
 
 export const answersInputSchema = z.object({
-  answers: z.array(z.string().trim().max(200)).min(1).max(5),
+  answers: z.array(z.string().trim().max(LIMITS.answer.max)).min(1).max(LIMITS.answersPerClaim.max),
 });
 
 export const idSchema = z.string().regex(/^[a-z0-9-]{3,64}$/);

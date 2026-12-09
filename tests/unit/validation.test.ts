@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkUpload, sniffImageType, MAX_UPLOAD_BYTES } from "@/lib/upload";
+import { MAX_UPLOAD_BYTES } from "@/lib/limits";
+import { checkUpload, sniffImageType } from "@/lib/upload";
 import {
   answersInputSchema,
   idSchema,
