@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { isContacts, isRecord, parseJson, stringField } from "@/lib/guards";
-import { oppositeKind, orientPair } from "@/lib/matching/score";
-import type { ReportKind } from "@/lib/types";
 
 describe("JSON guards for untrusted input", () => {
   it("recognises plain objects only", () => {
@@ -27,16 +25,5 @@ describe("JSON guards for untrusted input", () => {
     expect(parseJson('{"a":1}')).toEqual({ a: 1 });
     expect(parseJson("{oops")).toBeNull();
     expect(parseJson(null)).toBeNull();
-  });
-});
-
-describe("pair orientation", () => {
-  it("always yields [lost, found] and the opposite kind", () => {
-    const lost: { kind: ReportKind; id: string } = { kind: "lost", id: "l" };
-    const found: { kind: ReportKind; id: string } = { kind: "found", id: "f" };
-    expect(orientPair(lost, found)).toEqual([lost, found]);
-    expect(orientPair(found, lost)).toEqual([lost, found]);
-    expect(oppositeKind("lost")).toBe("found");
-    expect(oppositeKind("found")).toBe("lost");
   });
 });

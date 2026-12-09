@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { MATCH_THRESHOLD, WEIGHTS, rankCandidates, scoreMatch } from "@/lib/matching/score";
+import {
+  MATCH_THRESHOLD,
+  WEIGHTS,
+  oppositeKind,
+  orientPair,
+  rankCandidates,
+  scoreMatch,
+} from "@/lib/matching/score";
 import {
   attributeSimilarity,
   cosineSimilarity,
@@ -8,11 +15,9 @@ import {
   timePlausibility,
 } from "@/lib/matching/signals";
 import { haversineKm } from "@/lib/geo";
+import type { ReportKind } from "@/lib/types";
 import type { ToolContext } from "@/server/agents/tools";
 import { makeAttributes, makeReport } from "../support/factories";
-
-const attrs = makeAttributes;
-const report = makeReport;
 
 describe("signals", () => {
   it("cosine similarity handles identical, orthogonal and degenerate vectors", () => {
@@ -30,8 +35,8 @@ describe("signals", () => {
   });
 
   it("attribute similarity is zero for different categories", () => {
-    expect(attributeSimilarity(attrs(), attrs({ category: "wallet" }))).toBe(0);
-    expect(attributeSimilarity(attrs(), attrs())).toBeGreaterThan(0.9);
+    expect(attributeSimilarity(makeAttributes(), makeAttributes({ category: "wallet" }))).toBe(0);
+    expect(attributeSimilarity(makeAttributes(), makeAttributes())).toBeGreaterThan(0.9);
   });
 
   it("time plausibility rewards a short gap and rejects found-before-lost", () => {
@@ -63,8 +68,8 @@ describe("scoreMatch", () => {
   });
 
   it("scores a true pair above the threshold with a full breakdown", () => {
-    const lost = report({});
-    const found = report({ id: "f1", kind: "found", occurredAt: "2026-12-01T14:00:00.000Z" });
+    const lost = makeReport({});
+    const found = makeReport({ id: "f1", kind: "found", occurredAt: "2026-12-01T14:00:00.000Z" });
     const score = scoreMatch(lost, found);
     expect(score.total).toBeGreaterThanOrEqual(MATCH_THRESHOLD);
     expect(score.reasons.join(" ")).toContain("Same category");
@@ -72,19 +77,23 @@ describe("scoreMatch", () => {
   });
 
   it("uses embeddings when both sides have them", () => {
-    const lost = report({ embedding: [1, 0, 0] });
-    const found = report({ id: "f1", kind: "found", embedding: [0, 1, 0] });
+    const lost = makeReport({ embedding: [1, 0, 0] });
+    const found = makeReport({ id: "f1", kind: "found", embedding: [0, 1, 0] });
     expect(scoreMatch(lost, found).signals.semantic).toBe(0);
   });
 
   it("caps the score when categories differ or the timeline is impossible", () => {
-    const lost = report({});
-    const wrongCategory = report({
+    const lost = makeReport({});
+    const wrongCategory = makeReport({
       id: "f1",
       kind: "found",
-      attributes: attrs({ category: "wallet" }),
+      attributes: makeAttributes({ category: "wallet" }),
     });
-    const tooEarly = report({ id: "f2", kind: "found", occurredAt: "2026-11-20T10:00:00.000Z" });
+    const tooEarly = makeReport({
+      id: "f2",
+      kind: "found",
+      occurredAt: "2026-11-20T10:00:00.000Z",
+    });
     expect(scoreMatch(lost, wrongCategory).total).toBeLessThanOrEqual(0.3);
     expect(scoreMatch(lost, tooEarly).total).toBeLessThanOrEqual(0.3);
     expect(scoreMatch(lost, tooEarly).reasons).toContain("Found before it was reported lost.");
@@ -93,27 +102,27 @@ describe("scoreMatch", () => {
 
 describe("rankCandidates", () => {
   it("ranks only open reports of the opposite kind, best first", () => {
-    const subject = report({ id: "lost-1" });
-    const good = report({
+    const subject = makeReport({ id: "lost-1" });
+    const good = makeReport({
       id: "found-good",
       kind: "found",
       occurredAt: "2026-12-01T11:00:00.000Z",
     });
-    const far = report({
+    const far = makeReport({
       id: "found-far",
       kind: "found",
       placeId: "rgia-airport",
       occurredAt: "2026-12-01T11:00:00.000Z",
     });
-    const sameKind = report({ id: "lost-2" });
-    const closed = report({ id: "found-closed", kind: "found", status: "returned" });
+    const sameKind = makeReport({ id: "lost-2" });
+    const closed = makeReport({ id: "found-closed", kind: "found", status: "returned" });
     const ranked = rankCandidates(subject, [far, good, sameKind, closed, subject]);
     expect(ranked.map((r) => r.id)).toEqual(["found-good", "found-far"]);
   });
 
   it("respects the limit", () => {
-    const subject = report({ id: "lost-1" });
-    const pool = ["a", "b", "c", "d"].map((id) => report({ id, kind: "found" }));
+    const subject = makeReport({ id: "lost-1" });
+    const pool = ["a", "b", "c", "d"].map((id) => makeReport({ id, kind: "found" }));
     expect(rankCandidates(subject, pool, 2)).toHaveLength(2);
   });
 });
@@ -123,7 +132,7 @@ describe("old open cases stay searchable", () => {
     const { MemoryRepository } = await import("@/server/repo/memory");
     const { searchCandidates } = await import("@/server/agents/tools");
     const repo = new MemoryRepository();
-    const old = report({
+    const old = makeReport({
       id: "found-old-phone",
       kind: "found",
       createdAt: "2026-11-30T09:00:00.000Z",
@@ -132,24 +141,35 @@ describe("old open cases stay searchable", () => {
     await repo.saveReport(old);
     for (let i = 0; i < 200; i++) {
       await repo.saveReport(
-        report({
+        makeReport({
           id: `found-bottle-${i}`,
           kind: "found",
           title: "Water bottle",
           createdAt: new Date(Date.parse("2026-12-05T00:00:00Z") + i * 60_000).toISOString(),
-          attributes: attrs({ category: "bottle", brand: null }),
+          attributes: makeAttributes({ category: "bottle", brand: null }),
         }),
       );
     }
     expect((await repo.listReports()).some((r) => r.id === old.id)).toBe(false);
     const ctx: ToolContext = {
       repo,
-      subject: report({ id: "lost-phone" }),
+      subject: makeReport({ id: "lost-phone" }),
       candidates: [],
       opened: [],
       now: () => new Date(),
     };
     await searchCandidates(ctx);
     expect(ctx.candidates[0]?.id).toBe("found-old-phone");
+  });
+});
+
+describe("pair orientation", () => {
+  it("always yields [lost, found] and the opposite kind", () => {
+    const lost: { kind: ReportKind; id: string } = { kind: "lost", id: "l" };
+    const found: { kind: ReportKind; id: string } = { kind: "found", id: "f" };
+    expect(orientPair(lost, found)).toEqual([lost, found]);
+    expect(orientPair(found, lost)).toEqual([lost, found]);
+    expect(oppositeKind("lost")).toBe("found");
+    expect(oppositeKind("found")).toBe("lost");
   });
 });

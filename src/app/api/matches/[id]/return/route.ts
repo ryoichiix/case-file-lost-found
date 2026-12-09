@@ -19,6 +19,7 @@ export async function POST(request: Request, ctx: IdContext): Promise<Response> 
   const id = await parseIdParam(ctx);
   if (!id) return jsonError(400, "Invalid id.");
   const body = returnInputSchema.safeParse(await request.json().catch(() => null));
+  // No well-formed key means no proof of participation, so this is a 403, not a 400.
   if (!body.success) return jsonError(403, NOT_A_PARTICIPANT);
   return withRepository(async (repo) => {
     const result = await confirmReturn(repo, id, body.data.keys);
