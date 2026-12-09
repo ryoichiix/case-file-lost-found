@@ -1,0 +1,45 @@
+import { GoogleGenAI } from "@google/genai";
+import { DailyBudget } from "@/lib/rate-limit";
+
+let client: GoogleGenAI | null | undefined;
+
+/**
+ * Gemini client. On Cloud Run it uses Vertex AI with Application Default Credentials
+ * (the service account), so no API key exists anywhere. Locally a GEMINI_API_KEY may be
+ * used instead. Returns null when neither is configured, which switches every agent
+ * to its deterministic fallback.
+ */
+export function getGemini(): GoogleGenAI | null {
+  if (client !== undefined) return client;
+  const project = process.env.GOOGLE_CLOUD_PROJECT;
+  if (process.env.GOOGLE_GENAI_USE_VERTEXAI === "true" && project) {
+    client = new GoogleGenAI({
+      vertexai: true,
+      project,
+      location: process.env.GOOGLE_CLOUD_LOCATION ?? "global",
+    });
+  } else if (process.env.GEMINI_API_KEY) {
+    client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  } else {
+    client = null;
+  }
+  return client;
+}
+
+export const models = {
+  get text(): string {
+    return process.env.GEMINI_MODEL ?? "gemini-3.6-flash";
+  },
+  get embedding(): string {
+    return process.env.GEMINI_EMBEDDING_MODEL ?? "gemini-embedding-2";
+  },
+};
+
+const budget = new DailyBudget(Number(process.env.DAILY_MODEL_CALL_CAP ?? 1500));
+
+/** Spend guard: every model call must pass through here first. */
+export function consumeModelBudget(): boolean {
+  return budget.tryConsume();
+}
+
+export const MODEL_TIMEOUT_MS = 20_000;

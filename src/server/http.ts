@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { RateLimiter } from "@/lib/rate-limit";
+
+/** Report filing triggers model calls, so it gets the tightest limit. */
+export const reportLimiter = new RateLimiter(6, 60_000);
+export const answerLimiter = new RateLimiter(10, 60_000);
+export const actionLimiter = new RateLimiter(30, 60_000);
+
+export function clientKey(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || "anonymous";
+}
+
+export function jsonError(status: number, error: string): NextResponse {
+  return NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export function tooManyRequests(): NextResponse {
+  const res = jsonError(429, "Too many requests. Please wait a minute and try again.");
+  res.headers.set("Retry-After", "60");
+  return res;
+}

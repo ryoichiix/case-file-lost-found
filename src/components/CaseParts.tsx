@@ -1,0 +1,86 @@
+import { formatWhen, percent } from "@/lib/format";
+import { STATUS_LABEL, STATUS_ORDER } from "@/lib/recovery";
+import type { CaseStatus, Notification, SignalBreakdown } from "@/lib/types";
+import { WEIGHTS } from "@/lib/matching/score";
+
+const SIGNAL_LABEL: Record<keyof SignalBreakdown, string> = {
+  semantic: "Description & image similarity",
+  attributes: "Attribute overlap",
+  time: "Timestamp plausibility",
+  location: "Location proximity",
+};
+
+/** Per-signal breakdown of a match score, as labelled meters with numbers. */
+export function SignalBars({ signals }: { signals: SignalBreakdown }) {
+  return (
+    <dl className="space-y-2">
+      {(Object.keys(SIGNAL_LABEL) as (keyof SignalBreakdown)[]).map((k) => (
+        <div key={k}>
+          <div className="flex justify-between text-sm">
+            <dt>
+              {SIGNAL_LABEL[k]} <span className="text-muted">(weight {percent(WEIGHTS[k])})</span>
+            </dt>
+            <dd className="font-mono">{percent(signals[k])}</dd>
+          </div>
+          <div className="mt-1 h-2 rounded bg-ink" aria-hidden="true">
+            <div className="h-2 rounded bg-evidence" style={{ width: percent(signals[k]) }} />
+          </div>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Recovery status timeline: reached stages show when they happened. */
+export function StatusTimeline({
+  status,
+  events,
+}: {
+  status: CaseStatus;
+  events: { at: string; status: CaseStatus; note: string }[];
+}) {
+  const reached = STATUS_ORDER.indexOf(status);
+  return (
+    <ol className="space-y-3">
+      {STATUS_ORDER.map((s, i) => {
+        const event = events.find((e) => e.status === s);
+        const done = i <= reached;
+        return (
+          <li key={s} className="flex gap-3" aria-current={s === status ? "step" : undefined}>
+            <span
+              aria-hidden="true"
+              className={`mt-1 size-3 shrink-0 rounded-full ${done ? "bg-ok" : "border border-line"}`}
+            />
+            <div>
+              <p className={done ? "font-medium" : "text-muted"}>
+                {STATUS_LABEL[s]}
+                <span className="sr-only">{done ? " (completed)" : " (pending)"}</span>
+              </p>
+              {event ? (
+                <p className="text-sm text-muted">
+                  <time dateTime={event.at}>{formatWhen(event.at)}</time> · {event.note}
+                </p>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function NotificationList({ items }: { items: Notification[] }) {
+  if (items.length === 0) return <p className="text-sm text-muted">No notifications yet.</p>;
+  return (
+    <ul className="space-y-2">
+      {items.map((n) => (
+        <li key={n.id} className="rounded-md border border-line bg-ink/60 p-3 text-sm">
+          <p>{n.message}</p>
+          <p className="text-xs text-muted">
+            <time dateTime={n.createdAt}>{formatWhen(n.createdAt)}</time>
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
