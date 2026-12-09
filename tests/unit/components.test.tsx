@@ -5,12 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CaseFile } from "@/components/case/CaseFile";
 import { ConfirmReturn } from "@/components/case/ConfirmReturn";
 import { MatchPanel } from "@/components/case/MatchPanel";
-import { rememberContacts } from "@/components/case/PrivateContacts";
 import { VerifyForm } from "@/components/case/VerifyForm";
 import { fillExample } from "@/components/report/demoExamples";
 import { useFileReport } from "@/components/report/useFileReport";
 import { AgentTrace } from "@/components/shared/AgentTrace";
-import { participantKeys, rememberCaseKey } from "@/components/shared/participantKeys";
+import {
+  participantKeys,
+  rememberCaseKey,
+  rememberContacts,
+} from "@/components/shared/participantKeys";
 import type { CaseMatchView, PublicMatch } from "@/lib/types";
 import { makeMatch, makePublicReport } from "../support/factories";
 

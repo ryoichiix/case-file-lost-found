@@ -1,15 +1,9 @@
 "use client";
 
+import { readContacts } from "@/components/shared/participantKeys";
 import { useBrowserValue } from "@/components/shared/useBrowserValue";
 import { isContacts, parseJson } from "@/lib/guards";
 import type { Contacts } from "@/lib/types";
-
-const key = (matchId: string) => `case-file:contacts:${matchId}`;
-
-/** Keep contacts only in this browser tab's session after a successful verification. */
-export function rememberContacts(matchId: string, contacts: Contacts): void {
-  sessionStorage.setItem(key(matchId), JSON.stringify(contacts));
-}
 
 /** Contacts saved in this session, validated because web storage is user-editable. */
 function parseContacts(raw: string | null): Contacts | null {
@@ -22,7 +16,7 @@ function parseContacts(raw: string | null): Contacts | null {
  * verification in this session sees them; everyone else sees a privacy note.
  */
 export function PrivateContacts({ matchId }: { matchId: string }) {
-  const raw = useBrowserValue(() => sessionStorage.getItem(key(matchId)), null);
+  const raw = useBrowserValue(() => readContacts(matchId), null);
   const contacts = parseContacts(raw);
   if (!contacts) {
     return (

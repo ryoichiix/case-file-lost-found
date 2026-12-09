@@ -4,8 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import { isContacts, isRecord, stringField } from "@/lib/guards";
 import { LIMITS } from "@/lib/limits";
-import { rememberClaimKey } from "@/components/shared/participantKeys";
-import { rememberContacts } from "./PrivateContacts";
+import { rememberClaimKey, rememberContacts } from "@/components/shared/participantKeys";
 
 interface Props {
   matchId: string;
