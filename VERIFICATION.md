@@ -34,3 +34,13 @@ These run in `npm test` and in CI on every push:
 - **An old open case still matched after 200 newer reports:** `tests/unit/matching.test.ts`.
 - **EXIF/GPS stripping on a real JPEG:** `tests/unit/security.test.ts`.
 - **Offline production build:** fonts are bundled in `src/app/fonts`. Verified with outbound network blocked (`sandbox-exec` deny `network-outbound`).
+
+## Firestore transaction checks (isolated staged deployment)
+
+| Case                                                   | Result | Evidence                                                                                                                                                                                                               |
+| ------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two identical passing answers race on one match        | Passed | Both HTTP 200; exactly one winner received the claim result; both reports still reserved for the winning match                                                                                                         |
+| Response interrupted after the decision commits        | Passed | The client gave up mid-request; recovery with the browser's claim key returned the handover and contacts; a wrong key got 403; exactly one "Ownership verified" notification per party; no contacts on the public page |
+| Older match without `attemptsGraded`, one attempt left | Passed | A wrong final answer produced `rejected` with 3/3 attempts                                                                                                                                                             |
+
+These cases are also covered by `tests/api/release.test.ts` and `tests/api/reviewer.test.ts`.
