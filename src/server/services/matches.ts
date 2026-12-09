@@ -40,14 +40,15 @@ export async function submitAnswers(
   if (!match) return { ok: false, status: 404, error: "Match not found." };
   if (match.status !== "verifying")
     return { ok: false, status: 409, error: "This match is not awaiting verification." };
-  if (match.attemptsUsed >= match.maxAttempts)
-    return { ok: false, status: 429, error: "No attempts left." };
   const found = await repo.getReport(match.foundId);
   if (!found) return { ok: false, status: 404, error: "Found report missing." };
+  // Reserve the attempt before grading so parallel requests cannot exceed the limit.
+  const reserved = await repo.reserveAttempt(matchId);
+  if (!reserved) return { ok: false, status: 429, error: "No attempts left." };
 
   const verdict = await gradeAnswers(match.questions, answers, found.hiddenDetails);
-  const attemptsUsed = match.attemptsUsed + 1;
-  let updated: Match = { ...match, attemptsUsed, lastFeedback: verdict.feedback };
+  const { attemptsUsed } = reserved;
+  let updated: Match = { ...reserved, lastFeedback: verdict.feedback };
   if (verdict.passed) {
     updated = {
       ...updated,

@@ -208,3 +208,17 @@ describe("ownership verification and recovery", () => {
     expect(res.status).toBe(409);
   });
 });
+
+describe("attempt limit under concurrency", () => {
+  it("never grades more than the maximum number of attempts", async () => {
+    fake.generateContent.mockResolvedValue(
+      json({ pass: false, confidence: 0.1, rationale: "No." }),
+    );
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => answer("match-wallet", ["some cash", "a bus ticket"])),
+    );
+    const graded = results.filter((r) => r.status === 200).length;
+    expect(graded).toBe(3);
+    expect(fake.generateContent).toHaveBeenCalledTimes(3);
+  });
+});

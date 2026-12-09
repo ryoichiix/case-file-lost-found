@@ -46,4 +46,4 @@ export function consumeModelBudget(): boolean {
   return budget.tryConsume();
 }
 
-export const MODEL_TIMEOUT_MS = 20_000;
+export const MODEL_TIMEOUT_MS = 15_000;

@@ -11,6 +11,7 @@ import type { ProcessedImage } from "./images";
 
 export type ProgressEvent =
   | { type: "stage"; stage: "intake" | "investigate"; message: string }
+  | { type: "saved"; reportId: string; intake: "gemini" | "fallback" }
   | { type: "step"; step: TraceStep }
   | { type: "done"; reportId: string; summary: string; planner: AgentRun["planner"] };
 
@@ -54,6 +55,7 @@ export async function fileReport(
   };
   const report = { ...draft, embedding: await embedText(describeForMatching(draft)) };
   await repo.saveReport(report);
+  emit({ type: "saved", reportId: id, intake: intake.source });
   emit({
     type: "stage",
     stage: "investigate",

@@ -33,7 +33,7 @@ Case File handles photos of personal belongings, contact details and ownership s
 
 - Per-client rate limits on every mutating route (`src/server/http.ts`).
 - Daily cap on model calls per instance (`DAILY_MODEL_CALL_CAP`).
-- Model calls time out after 20 seconds.
+- Model calls time out after 15 seconds, and the agent loop hands over to the deterministic planner after 25 seconds.
 
 ## HTTP hardening
 

@@ -14,6 +14,8 @@ import {
 } from "./tools";
 
 export const MAX_AGENT_STEPS = 8;
+/** Hand over to the deterministic planner after this long, well inside serverless limits. */
+export const AGENT_DEADLINE_MS = 25_000;
 
 export const DETECTIVE_SYSTEM = `You are the Detective Agent of a lost-and-found service.
 A new report has been filed. Your job: find the item's counterpart and start ownership verification.
@@ -29,6 +31,7 @@ interface Runner {
   steps: TraceStep[];
   onStep: StepListener;
   summary: string;
+  deadline: number;
 }
 
 async function runTool(r: Runner, call: { name: string; args: Record<string, unknown> }) {
@@ -66,7 +69,7 @@ async function runWithGemini(r: Runner): Promise<boolean> {
   if (!ai) return false;
   const history: Content[] = [{ role: "user", parts: [{ text: reportBrief(r.ctx.subject) }] }];
   while (r.steps.length < MAX_AGENT_STEPS) {
-    if (!consumeModelBudget()) return r.steps.length > 0;
+    if (Date.now() > r.deadline || !consumeModelBudget()) return r.steps.length > 0;
     let calls: FunctionCall[] | undefined;
     try {
       const response = await ai.models.generateContent({
@@ -128,6 +131,7 @@ export async function investigate(
     steps: [],
     onStep,
     summary: "",
+    deadline: Date.now() + AGENT_DEADLINE_MS,
   };
   const usedGemini = await runWithGemini(runner);
   const finished = runner.steps.some((s) => s.tool === "finish");

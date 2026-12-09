@@ -9,10 +9,17 @@ export interface Repository {
   listMatches(): Promise<Match[]>;
   getMatch(id: string): Promise<Match | null>;
   saveMatch(match: Match): Promise<void>;
+  /**
+   * Atomically use up one verification attempt. Returns the updated match, or null if
+   * it is not awaiting verification or has no attempts left.
+   */
+  reserveAttempt(matchId: string): Promise<Match | null>;
+  deleteMatch(id: string): Promise<void>;
   saveRun(run: AgentRun): Promise<void>;
   runsForReport(reportId: string): Promise<AgentRun[]>;
   addNotification(notification: Notification): Promise<void>;
   notificationsForReport(reportId: string): Promise<Notification[]>;
+  deleteNotification(id: string): Promise<void>;
   saveImage(id: string, image: StoredImage): Promise<void>;
   getImage(id: string): Promise<StoredImage | null>;
 }

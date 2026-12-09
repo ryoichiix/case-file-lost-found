@@ -44,6 +44,18 @@ export class FirestoreRepository implements Repository {
   listMatches = () => this.all<Match>("matches");
   getMatch = (id: string) => this.one<Match>("matches", id);
   saveMatch = (m: Match) => this.put("matches", m.id, m);
+  reserveAttempt = (matchId: string) =>
+    this.db.runTransaction(async (tx) => {
+      const ref = this.db.collection("matches").doc(matchId);
+      const m = (await tx.get(ref)).data() as Match | undefined;
+      if (!m || m.status !== "verifying" || m.attemptsUsed >= m.maxAttempts) return null;
+      const updated = { ...m, attemptsUsed: m.attemptsUsed + 1 };
+      tx.set(ref, updated);
+      return updated;
+    });
+  deleteMatch = async (id: string) => void (await this.db.collection("matches").doc(id).delete());
+  deleteNotification = async (id: string) =>
+    void (await this.db.collection("notifications").doc(id).delete());
   saveRun = (run: AgentRun) => this.put("runs", run.id, run);
   runsForReport = (reportId: string) => this.where<AgentRun>("runs", "reportId", reportId);
   addNotification = (n: Notification) => this.put("notifications", n.id, n);

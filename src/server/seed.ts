@@ -344,10 +344,12 @@ export const DEMO_HINTS: Record<string, string> = {
 };
 
 const DEMO_MAX_AGE_MS = 2 * 86_400_000;
+const SEED_IDS: ReadonlySet<string> = new Set(SEED.map((s) => s.id));
+const SEED_MATCH_IDS: ReadonlySet<string> = new Set(PAIRS.map((p) => p[0]));
 
 /**
- * Seeded demo cases must stay usable for every visitor. They are restored on startup
- * when missing, already walked through (verified or returned), or older than two days.
+ * Seeded demo cases must stay usable for every visitor. They need restoring when
+ * missing, already walked through (verified or returned), or older than two days.
  */
 export async function demoNeedsReset(repo: Repository, now: number = Date.now()): Promise<boolean> {
   const [wallet, watch, phone] = await Promise.all([
@@ -360,4 +362,19 @@ export async function demoNeedsReset(repo: Repository, now: number = Date.now())
     return true;
   }
   return now - Date.parse(watch.createdAt) > DEMO_MAX_AGE_MS;
+}
+
+/** Restore the demo: drop visitor links to seed cases, then write the seed data again. */
+export async function restoreDemo(repo: Repository, now: number = Date.now()): Promise<void> {
+  const matches = await repo.listMatches();
+  const stale = matches.filter(
+    (m) => !SEED_MATCH_IDS.has(m.id) && (SEED_IDS.has(m.lostId) || SEED_IDS.has(m.foundId)),
+  );
+  for (const m of stale) await repo.deleteMatch(m.id);
+  for (const id of SEED_IDS) {
+    for (const n of await repo.notificationsForReport(id)) {
+      if (!n.id.startsWith("note-match-")) await repo.deleteNotification(n.id);
+    }
+  }
+  await seedRepository(repo, now);
 }

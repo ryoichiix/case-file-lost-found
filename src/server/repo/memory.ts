@@ -30,6 +30,18 @@ export class MemoryRepository implements Repository {
   async saveMatch(match: Match): Promise<void> {
     this.matches.set(match.id, structuredClone(match));
   }
+  async reserveAttempt(matchId: string): Promise<Match | null> {
+    const m = this.matches.get(matchId);
+    if (!m || m.status !== "verifying" || m.attemptsUsed >= m.maxAttempts) return null;
+    m.attemptsUsed++;
+    return structuredClone(m);
+  }
+  async deleteMatch(id: string): Promise<void> {
+    this.matches.delete(id);
+  }
+  async deleteNotification(id: string): Promise<void> {
+    this.notifications.delete(id);
+  }
   async saveRun(run: AgentRun): Promise<void> {
     this.runs.set(run.id, structuredClone(run));
   }

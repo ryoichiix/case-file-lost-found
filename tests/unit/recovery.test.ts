@@ -38,3 +38,28 @@ describe("demo data", () => {
     expect(await demoNeedsReset(repo, now)).toBe(true);
   });
 });
+
+describe("restoreDemo", () => {
+  it("drops visitor links to seed cases and restores their state", async () => {
+    const { MemoryRepository } = await import("@/server/repo/memory");
+    const { restoreDemo, seedRepository } = await import("@/server/seed");
+    const repo = new MemoryRepository();
+    await seedRepository(repo);
+    const wallet = await repo.getMatch("match-wallet");
+    if (!wallet) throw new Error("seed missing");
+    await repo.saveMatch({ ...wallet, id: "match-visitor", status: "returned" });
+    await repo.addNotification({
+      id: "note-visitor",
+      reportId: "case-l-wallet",
+      message: "x",
+      createdAt: "2026-01-01T00:00:00Z",
+      read: false,
+    });
+    await repo.saveMatch({ ...wallet, status: "returned" });
+    await restoreDemo(repo);
+    expect(await repo.getMatch("match-visitor")).toBeNull();
+    expect((await repo.getMatch("match-wallet"))?.status).toBe("verifying");
+    const notes = await repo.notificationsForReport("case-l-wallet");
+    expect(notes.map((n) => n.id)).toEqual(["note-match-wallet"]);
+  });
+});
