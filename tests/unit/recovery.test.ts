@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { advance, canAdvance, suggestHandover } from "@/lib/recovery";
 import type { Report } from "@/lib/types";
+import { demoNeedsReset, restoreDemo } from "@/server/demo/reset";
+import { seedRepository } from "@/server/demo/seed";
+import { MemoryRepository } from "@/server/repo/memory";
 
 const report = { status: "reported", timeline: [] } as unknown as Report;
 
@@ -25,8 +28,6 @@ describe("recovery workflow", () => {
 
 describe("demo data", () => {
   it("is restored when used and idle, or stale, but never mid-walkthrough", async () => {
-    const { MemoryRepository } = await import("@/server/repo/memory");
-    const { demoNeedsReset, seedRepository } = await import("@/server/seed");
     const repo = new MemoryRepository();
     expect(await demoNeedsReset(repo)).toBe(true);
     const now = Date.now();
@@ -44,8 +45,6 @@ describe("demo data", () => {
 
 describe("restoreDemo", () => {
   it("drops visitor links to seed cases and restores their state", async () => {
-    const { MemoryRepository } = await import("@/server/repo/memory");
-    const { restoreDemo, seedRepository } = await import("@/server/seed");
     const repo = new MemoryRepository();
     await seedRepository(repo);
     const wallet = await repo.getMatch("match-wallet");

@@ -1,6 +1,6 @@
 import type { AgentRun, Match, Notification, PublicMatch, PublicReport } from "@/lib/types";
 import type { Repository } from "@/server/repo/types";
-import { DEMO_HINTS } from "@/server/seed";
+import { DEMO_HINTS } from "@/server/demo/data";
 import { toPublicMatch, toPublicReport } from "./views";
 
 export interface CaseMatchView {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CaseBoard } from "@/components/CaseBoard";
+import { CaseBoard } from "@/components/board/CaseBoard";
 import { getRepository } from "@/server/repo";
 import { getBoardView } from "@/server/services/cases";
 

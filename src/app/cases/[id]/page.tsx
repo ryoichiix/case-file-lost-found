@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { AgentTrace } from "@/components/AgentTrace";
-import { NotificationList, StatusTimeline } from "@/components/CaseParts";
-import { KindBadge } from "@/components/ItemCard";
-import { MatchPanel } from "@/components/MatchPanel";
+import { AgentTrace } from "@/components/shared/AgentTrace";
+import { NotificationList, StatusTimeline } from "@/components/case/CaseParts";
+import { KindBadge } from "@/components/board/ItemCard";
+import { MatchPanel } from "@/components/case/MatchPanel";
 import { formatWhen, placeName } from "@/lib/format";
 import type { ReactNode } from "react";
 import type { AgentRun, PublicReport } from "@/lib/types";

@@ -24,7 +24,7 @@ import { POST as postReturn } from "@/app/api/matches/[id]/return/route";
 import { readNdjson } from "@/lib/ndjson";
 import { MemoryRepository } from "@/server/repo/memory";
 import { setRepositoryForTests } from "@/server/repo";
-import { seedRepository } from "@/server/seed";
+import { seedRepository } from "@/server/demo/seed";
 
 const json = (value: unknown) => ({
   text: JSON.stringify(value),

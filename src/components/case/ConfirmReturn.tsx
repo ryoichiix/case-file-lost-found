@@ -1,16 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
-import { participantKeys } from "./participantKeys";
+import { useState } from "react";
+import { useBrowserValue } from "@/components/shared/useBrowserValue";
+import { participantKeys } from "@/components/shared/participantKeys";
 
 interface Props {
   matchId: string;
   lostId: string;
   foundId: string;
 }
-
-const noSubscribe = () => () => {};
 
 /**
  * Final recovery step. Only a participant (the owner, the finder or the verified
@@ -20,11 +19,7 @@ export function ConfirmReturn({ matchId, lostId, foundId }: Props) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const keys = useSyncExternalStore(
-    noSubscribe,
-    () => participantKeys(matchId, lostId, foundId),
-    () => "",
-  );
+  const keys = useBrowserValue(() => participantKeys(matchId, lostId, foundId), "");
 
   async function confirm() {
     setBusy(true);

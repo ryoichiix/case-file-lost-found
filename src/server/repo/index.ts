@@ -1,5 +1,6 @@
 import { errorMessage, log } from "@/server/logger";
-import { demoNeedsReset, restoreDemo, seedRepository } from "@/server/seed";
+import { demoNeedsReset, restoreDemo } from "@/server/demo/reset";
+import { seedRepository } from "@/server/demo/seed";
 import { FirestoreRepository } from "./firestore";
 import { MemoryRepository } from "./memory";
 import type { Repository } from "./types";

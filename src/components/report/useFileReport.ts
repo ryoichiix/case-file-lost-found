@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { readNdjson } from "@/lib/ndjson";
 import type { TraceStep } from "@/lib/types";
-import { rememberCaseKey } from "./participantKeys";
+import { rememberCaseKey } from "@/components/shared/participantKeys";
 
 export type Phase = "idle" | "intake" | "investigate" | "done" | "error";
 

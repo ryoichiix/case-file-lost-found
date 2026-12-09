@@ -2,12 +2,12 @@
 import { cleanup, render } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CaseBoard } from "@/components/CaseBoard";
-import { NotificationList, SignalBars, StatusTimeline } from "@/components/CaseParts";
-import { ReportForm } from "@/components/ReportForm";
-import { VerifyForm } from "@/components/VerifyForm";
+import { CaseBoard } from "@/components/board/CaseBoard";
+import { NotificationList, SignalBars, StatusTimeline } from "@/components/case/CaseParts";
+import { ReportForm } from "@/components/report/ReportForm";
+import { VerifyForm } from "@/components/case/VerifyForm";
 import { MemoryRepository } from "@/server/repo/memory";
-import { seedRepository } from "@/server/seed";
+import { seedRepository } from "@/server/demo/seed";
 import { getBoardView } from "@/server/services/cases";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));

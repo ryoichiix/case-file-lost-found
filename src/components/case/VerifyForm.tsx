@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { Contacts } from "@/lib/types";
-import { rememberClaimKey } from "./participantKeys";
+import { rememberClaimKey } from "@/components/shared/participantKeys";
 import { rememberContacts } from "./PrivateContacts";
 
 interface Props {

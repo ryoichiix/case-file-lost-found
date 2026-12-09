@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ReportForm } from "@/components/ReportForm";
+import { ReportForm } from "@/components/report/ReportForm";
 
 export const metadata: Metadata = { title: "File a report — Case File" };
 

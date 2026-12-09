@@ -3,7 +3,7 @@ import { percent, placeName } from "@/lib/format";
 import type { ReportKind } from "@/lib/types";
 import type { CaseMatchView } from "@/server/services/cases";
 import { SignalBars } from "./CaseParts";
-import { KindBadge } from "./ItemCard";
+import { KindBadge } from "@/components/board/ItemCard";
 import { PrivateContacts } from "./PrivateContacts";
 import { ConfirmReturn } from "./ConfirmReturn";
 import { VerifyForm } from "./VerifyForm";

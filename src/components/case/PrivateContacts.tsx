@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useBrowserValue } from "@/components/shared/useBrowserValue";
 import type { Contacts } from "@/lib/types";
 
 const key = (matchId: string) => `case-file:contacts:${matchId}`;
@@ -19,18 +19,12 @@ function parseContacts(raw: string | null): Contacts | null {
   }
 }
 
-const noSubscribe = () => () => {};
-
 /**
  * Contacts are never part of the public case page. Only the visitor who passed
  * verification in this session sees them; everyone else sees a privacy note.
  */
 export function PrivateContacts({ matchId }: { matchId: string }) {
-  const raw = useSyncExternalStore(
-    noSubscribe,
-    () => sessionStorage.getItem(key(matchId)),
-    () => null,
-  );
+  const raw = useBrowserValue(() => sessionStorage.getItem(key(matchId)), null);
   const contacts = parseContacts(raw);
   if (!contacts) {
     return (

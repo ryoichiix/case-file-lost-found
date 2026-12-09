@@ -1,0 +1,53 @@
+import type { CaseStatus, Report } from "@/lib/types";
+import type { Repository } from "@/server/repo/types";
+import { SEED_PAIRS, SEED_REPORTS } from "./data";
+import { seedRepository } from "./seed";
+
+const DEMO_MAX_AGE_MS = 2 * 86_400_000;
+const SEED_IDS: ReadonlySet<string> = new Set(SEED_REPORTS.map((s) => s.id));
+const SEED_MATCH_IDS: ReadonlySet<string> = new Set(SEED_PAIRS.map((p) => p.matchId));
+
+/** A visitor walking through a demo case is never interrupted: reset only after a quiet period. */
+const DEMO_IDLE_MS = 30 * 60_000;
+
+/** Seed cases a visitor can walk through, and the status each starts in. */
+const DEMO_START: readonly (readonly [string, CaseStatus])[] = [
+  ["case-l-wallet", "verifying"],
+  ["case-f-watch", "reported"],
+  ["case-l-phone", "reported"],
+];
+
+function lastActivity(report: Report): number {
+  const last = report.timeline.at(-1)?.at ?? report.createdAt;
+  return Date.parse(last);
+}
+
+/**
+ * Seeded demo cases must stay usable for every visitor. They need restoring when
+ * missing, when a visitor finished walking through one and left it idle for 30 minutes,
+ * or when the seed data is more than two days old and idle.
+ */
+export async function demoNeedsReset(repo: Repository, now: number = Date.now()): Promise<boolean> {
+  const reports = await Promise.all(DEMO_START.map(([id]) => repo.getReport(id)));
+  if (!reports.every((r): r is Report => r !== null)) return true;
+  const idle = reports.every((r) => now - lastActivity(r) > DEMO_IDLE_MS);
+  if (!idle) return false;
+  const used = DEMO_START.some(([, startStatus], i) => reports[i]?.status !== startStatus);
+  const oldest = Math.min(...reports.map((r) => Date.parse(r.createdAt)));
+  return used || now - oldest > DEMO_MAX_AGE_MS;
+}
+
+/** Restore the demo: drop visitor links to seed cases, then write the seed data again. */
+export async function restoreDemo(repo: Repository, now: number = Date.now()): Promise<void> {
+  const matches = await repo.listMatches();
+  const stale = matches.filter(
+    (m) => !SEED_MATCH_IDS.has(m.id) && (SEED_IDS.has(m.lostId) || SEED_IDS.has(m.foundId)),
+  );
+  for (const m of stale) await repo.deleteMatch(m.id);
+  for (const id of SEED_IDS) {
+    for (const n of await repo.notificationsForReport(id)) {
+      if (!n.id.startsWith("note-match-")) await repo.deleteNotification(n.id);
+    }
+  }
+  await seedRepository(repo, now);
+}
