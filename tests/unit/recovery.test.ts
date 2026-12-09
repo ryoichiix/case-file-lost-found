@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { advance, canAdvance, suggestHandover } from "@/lib/recovery";
-import type { Report } from "@/lib/types";
 import { demoNeedsReset, restoreDemo } from "@/server/demo/reset";
 import { seedRepository } from "@/server/demo/seed";
 import { MemoryRepository } from "@/server/repo/memory";
+import { makeReport } from "../support/factories";
 
-const report = { status: "reported", timeline: [] } as unknown as Report;
+const report = makeReport();
 
 describe("recovery workflow", () => {
   it("only moves status forward", () => {

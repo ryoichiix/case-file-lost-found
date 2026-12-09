@@ -12,12 +12,17 @@ const SEED_NOTE_IDS: ReadonlySet<string> = new Set(SEED_PAIRS.map((p) => seedNot
 /** A visitor walking through a demo case is never interrupted: reset only after a quiet period. */
 const DEMO_IDLE_MS = 30 * MINUTE_MS;
 
-/** Seed cases a visitor can walk through, and the status each starts in. */
-const DEMO_START: readonly (readonly [string, CaseStatus])[] = [
-  ["case-l-wallet", "verifying"],
-  ["case-f-watch", "reported"],
-  ["case-l-phone", "reported"],
-];
+/** Seed cases a visitor can walk through: the demo resets once any has moved on. */
+const WALKTHROUGH_IDS: ReadonlySet<string> = new Set([
+  "case-l-wallet",
+  "case-f-watch",
+  "case-l-phone",
+]);
+
+/** Each walkthrough case with the status it starts in, taken from the seed data itself. */
+const DEMO_START: readonly (readonly [string, CaseStatus])[] = SEED_REPORTS.filter((s) =>
+  WALKTHROUGH_IDS.has(s.id),
+).map((s) => [s.id, s.status] as const);
 
 function lastActivity(report: Report): number {
   const last = report.timeline.at(-1)?.at ?? report.createdAt;

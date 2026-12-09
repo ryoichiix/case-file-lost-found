@@ -8,54 +8,16 @@ import { fillExample } from "@/components/report/demoExamples";
 import { useFileReport } from "@/components/report/useFileReport";
 import { AgentTrace } from "@/components/shared/AgentTrace";
 import { participantKeys, rememberCaseKey } from "@/components/shared/participantKeys";
-import type { PublicMatch, PublicReport } from "@/lib/types";
-import type { CaseMatchView } from "@/lib/types";
+import type { CaseMatchView, PublicMatch } from "@/lib/types";
+import { makeMatch, makePublicReport } from "../support/factories";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-const report: PublicReport = {
-  id: "case-f-1",
-  kind: "found",
-  title: "Silver wristwatch",
-  description: "Silver watch",
-  placeId: "charminar",
-  occurredAt: "2026-12-09T05:00:00.000Z",
-  createdAt: "2026-12-09T05:00:00.000Z",
-  imageUrl: null,
-  attributes: {
-    category: "watch",
-    colours: ["silver"],
-    brand: null,
-    distinguishingMarks: [],
-    condition: "good",
-    summary: "Silver watch",
-    altText: "A watch",
-  },
-  status: "verifying",
-  timeline: [],
-};
+const report = makePublicReport({ id: "case-f-1", kind: "found", status: "verifying" });
 
 function view(over: Partial<PublicMatch> = {}): CaseMatchView {
-  const match: PublicMatch = {
-    id: "match-1",
-    lostId: "case-l-1",
-    foundId: "case-f-1",
-    score: {
-      total: 0.9,
-      signals: { semantic: 1, attributes: 1, time: 1, location: 1 },
-      reasons: [],
-    },
-    status: "verifying",
-    questions: ["What is engraved on the back?"],
-    attemptsUsed: 1,
-    maxAttempts: 3,
-    lastFeedback: null,
-    handover: null,
-    createdAt: "2026-12-09T05:00:00.000Z",
-    ...over,
-  };
-  return { match, counterpart: report, demoHint: null };
+  return { match: makeMatch(over), counterpart: report, demoHint: null };
 }
 
 const handover = {
@@ -142,6 +104,23 @@ describe("AgentTrace", () => {
     );
     expect(screen.getByText("Step 1 · Searched candidates")).toBeTruthy();
     expect(screen.getByText("case-f-1: 95%")).toBeTruthy();
+  });
+
+  it("shows any other output verbatim, including malformed candidate lists", () => {
+    const steps = [
+      {
+        step: 1,
+        tool: "finish",
+        input: '{"summary":"x"}',
+        output: "Investigation closed.",
+        at: "t",
+      },
+      { step: 2, tool: "search_candidates", input: "{}", output: '[{"candidateId":1}]', at: "t" },
+    ];
+    render(<AgentTrace steps={steps} />);
+    expect(screen.getByText("Investigation closed.")).toBeTruthy();
+    expect(screen.getByText('[{"candidateId":1}]')).toBeTruthy();
+    expect(screen.getByText('Input: {"summary":"x"}')).toBeTruthy();
   });
 
   it("says so when the agent has not run yet", () => {

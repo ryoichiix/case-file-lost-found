@@ -1,5 +1,5 @@
 import { percent } from "@/lib/format";
-import type { MatchScore, Report, SignalBreakdown } from "@/lib/types";
+import type { MatchScore, Report, ReportKind, SignalBreakdown } from "@/lib/types";
 import {
   attributeSimilarity,
   cosineSimilarity,
@@ -99,6 +99,16 @@ export function scoreMatch(lost: Scorable, found: Scorable): MatchScore {
   };
 }
 
+/** The other side of a report: lost items match found ones and vice versa. */
+export function oppositeKind(kind: ReportKind): ReportKind {
+  return kind === "lost" ? "found" : "lost";
+}
+
+/** Order two reports as [lost, found] whichever one the subject is. */
+export function orientPair<T extends { kind: ReportKind }>(subject: T, other: T): [T, T] {
+  return subject.kind === "lost" ? [subject, other] : [other, subject];
+}
+
 export interface RankedCandidate {
   id: string;
   score: MatchScore;
@@ -113,7 +123,7 @@ export function rankCandidates(
   return pool
     .filter((r) => r.kind !== subject.kind && r.id !== subject.id && r.status !== "returned")
     .map((r) => {
-      const [lost, found] = subject.kind === "lost" ? [subject, r] : [r, subject];
+      const [lost, found] = orientPair(subject, r);
       return { id: r.id, score: scoreMatch(lost, found) };
     })
     .sort((a, b) => b.score.total - a.score.total)

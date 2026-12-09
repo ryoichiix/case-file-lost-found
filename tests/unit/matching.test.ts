@@ -8,38 +8,11 @@ import {
   timePlausibility,
 } from "@/lib/matching/signals";
 import { haversineKm } from "@/lib/geo";
-import type { PublicAttributes, Report } from "@/lib/types";
 import type { ToolContext } from "@/server/agents/tools";
+import { makeAttributes, makeReport } from "../support/factories";
 
-const attrs = (over: Partial<PublicAttributes> = {}): PublicAttributes => ({
-  category: "phone",
-  colours: ["green", "black"],
-  brand: "Samsung",
-  distinguishingMarks: ["cracked corner"],
-  condition: "good",
-  summary: "Samsung phone in a green cover",
-  altText: "A phone",
-  ...over,
-});
-
-const report = (over: Partial<Report>): Report => ({
-  id: "r1",
-  kind: "lost",
-  title: "Samsung phone",
-  description: "Samsung Galaxy in a green silicone cover",
-  placeId: "gachibowli-stadium",
-  occurredAt: "2026-12-01T10:00:00.000Z",
-  createdAt: "2026-12-01T10:00:00.000Z",
-  imageUrl: null,
-  attributes: attrs(),
-  hiddenDetails: "",
-  contact: "x",
-  status: "reported",
-  timeline: [],
-  embedding: null,
-  accessKeyHash: null,
-  ...over,
-});
+const attrs = makeAttributes;
+const report = makeReport;
 
 describe("signals", () => {
   it("cosine similarity handles identical, orthogonal and degenerate vectors", () => {

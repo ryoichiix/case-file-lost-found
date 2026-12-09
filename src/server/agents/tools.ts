@@ -1,6 +1,8 @@
 import {
   MATCH_THRESHOLD,
   describeForMatching,
+  oppositeKind,
+  orientPair,
   rankCandidates,
   type RankedCandidate,
 } from "@/lib/matching/score";
@@ -69,8 +71,10 @@ export async function searchCandidates(ctx: ToolContext): Promise<string> {
   // Category-mismatched candidates are capped below the threshold by the scorer, so only
   // same-category open reports can ever qualify. Querying them directly keeps old cases
   // searchable no matter how many newer, unrelated reports exist.
-  const kind = ctx.subject.kind === "lost" ? "found" : "lost";
-  const pool = await ctx.repo.openCandidates(kind, ctx.subject.attributes.category);
+  const pool = await ctx.repo.openCandidates(
+    oppositeKind(ctx.subject.kind),
+    ctx.subject.attributes.category,
+  );
   const embedded = await ensureEmbeddings(ctx.repo, pool);
   ctx.candidates = rankCandidates(ctx.subject, embedded);
   if (ctx.candidates.length === 0) return "No open reports of the opposite kind.";
@@ -111,7 +115,7 @@ export async function openVerification(ctx: ToolContext, candidateId: string): P
   }
   const other = await ctx.repo.getReport(candidateId);
   if (!other) return "Rejected: candidate no longer exists.";
-  const [lost, found] = ctx.subject.kind === "lost" ? [ctx.subject, other] : [other, ctx.subject];
+  const [lost, found] = orientPair(ctx.subject, other);
   const at = ctx.now().toISOString();
   const match: Match = {
     id: `match-${crypto.randomUUID()}`,
