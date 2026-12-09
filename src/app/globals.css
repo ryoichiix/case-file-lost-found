@@ -26,7 +26,7 @@ body {
   min-height: 100vh;
 }
 
-/* Aurora backdrop: two blurred radial gradients, static unless motion is allowed. */
+/* Aurora backdrop: static radial gradients (no animation, so pages settle quickly). */
 .aurora {
   position: fixed;
   inset: 0;
@@ -85,9 +85,6 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .aurora {
-    animation: aurora-drift 18s ease-in-out infinite alternate;
-  }
   .evidence-string path {
     animation: draw-string 1.2s ease-out both;
   }
@@ -95,18 +92,10 @@ body {
     animation: scan-sweep 1.6s linear infinite;
   }
   .pin {
-    animation: pin-pulse 2.4s ease-in-out infinite;
+    animation: pin-pulse 2.4s ease-in-out 3;
   }
 }
 
-@keyframes aurora-drift {
-  from {
-    transform: translateY(0) scale(1);
-  }
-  to {
-    transform: translateY(2rem) scale(1.05);
-  }
-}
 @keyframes draw-string {
   from {
     stroke-dashoffset: 220;
