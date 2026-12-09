@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { vi } from "vitest";
 import { POST as postAnswers } from "@/app/api/matches/[id]/answers/route";
 import { POST as postReturn } from "@/app/api/matches/[id]/return/route";
@@ -98,11 +99,18 @@ export function getCase(id: string): Promise<Response> {
   return getCaseRoute(new Request("http://t"), params(id));
 }
 
-export function answer(matchId: string, answers: string[]): Promise<Response> {
+/** A fresh claimant credential, as a browser would generate it. */
+export const newKey = (): string => randomBytes(24).toString("base64url");
+
+export function answer(
+  matchId: string,
+  answers: string[],
+  claimKey: string = newKey(),
+): Promise<Response> {
   return postAnswers(
     new Request("http://t", {
       method: "POST",
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify({ answers, claimKey }),
       headers: { "x-forwarded-for": nextIp() },
     }),
     params(matchId),

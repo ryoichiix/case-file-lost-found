@@ -9,6 +9,8 @@ import type {
 import { isMatchable } from "@/lib/recovery";
 import {
   BOARD_LIMIT,
+  type Decision,
+  type DecisionChange,
   type MatchChange,
   type ReportChange,
   type Repository,
@@ -77,6 +79,20 @@ export class MemoryRepository implements Repository {
     const current = this.matches.get(id);
     const next = current ? change(structuredClone(current)) : null;
     if (next) this.matches.set(id, structuredClone(next));
+    return copy(next);
+  }
+  /** Synchronous read-check-write over all three documents: atomic within one process. */
+  decideMatch(id: string, change: DecisionChange): Promise<Decision | null> {
+    const match = this.matches.get(id);
+    const lost = match && this.reports.get(match.lostId);
+    const found = match && this.reports.get(match.foundId);
+    if (!match || !lost || !found) return Promise.resolve(null);
+    const next = change(structuredClone({ match, lost, found }));
+    if (next) {
+      this.matches.set(id, structuredClone(next.match));
+      this.reports.set(next.lost.id, structuredClone(next.lost));
+      this.reports.set(next.found.id, structuredClone(next.found));
+    }
     return copy(next);
   }
   deleteMatch(id: string): Promise<void> {

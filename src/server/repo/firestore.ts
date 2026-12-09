@@ -15,6 +15,8 @@ import { isMatchable } from "@/lib/recovery";
 import { federatedAuthClient } from "./gcp-auth";
 import {
   BOARD_LIMIT,
+  type Decision,
+  type DecisionChange,
   type MatchChange,
   type ReportChange,
   type Repository,
@@ -129,6 +131,28 @@ export class FirestoreRepository implements Repository {
   saveMatch(match: Match): Promise<void> {
     return this.put("matches", match.id, match);
   }
+  /** One transaction over the match and both reports (Firestore reads before writes). */
+  decideMatch(id: string, change: DecisionChange): Promise<Decision | null> {
+    return this.db.runTransaction(async (tx) => {
+      const matchRef = this.col<Match>("matches").doc(id);
+      const match = (await tx.get(matchRef)).data();
+      if (!match) return null;
+      const reports = this.col<Report>("reports");
+      const [lostSnap, foundSnap] = await tx.getAll(
+        reports.doc(match.lostId),
+        reports.doc(match.foundId),
+      );
+      const lost = lostSnap?.data();
+      const found = foundSnap?.data();
+      const next = lost && found ? change({ match, lost, found }) : null;
+      if (!next) return null;
+      tx.set(matchRef, next.match);
+      tx.set(reports.doc(next.lost.id), next.lost);
+      tx.set(reports.doc(next.found.id), next.found);
+      return next;
+    });
+  }
+
   deleteMatch(id: string): Promise<void> {
     return this.remove("matches", id);
   }

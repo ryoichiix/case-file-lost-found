@@ -26,7 +26,7 @@ export async function POST(request: Request, ctx: IdContext): Promise<Response> 
   const body = answersInputSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return jsonError(400, INVALID_ANSWERS);
   return withRepository(async (repo) => {
-    const result = await submitAnswers(repo, id, body.data.answers);
+    const result = await submitAnswers(repo, id, body.data);
     if (!result.ok) return jsonError(result.status, result.error);
     const { match, claimKey } = result.value;
     const [lost, found] = await Promise.all([

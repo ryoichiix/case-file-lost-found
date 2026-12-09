@@ -34,7 +34,9 @@ const handover = {
 };
 
 function respond(body: unknown, status = 200) {
-  return vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
+  return vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(() =>
+    Promise.resolve(new Response(JSON.stringify(body), { status })),
+  );
 }
 
 beforeEach(() => {
@@ -97,7 +99,12 @@ describe("VerifyForm", () => {
     });
     expect(await screen.findByText("Ownership verified.")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("/api/matches/match-1/answers", expect.anything());
-    expect(participantKeys("match-1", "x", "y")).toBe("c".repeat(32));
+    // The browser generated and stored its own claim key before sending it.
+    const stored = participantKeys("match-1", "x", "y");
+    expect(stored).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    const init = fetchMock.mock.calls[0]?.[1];
+    const sent: unknown = JSON.parse(typeof init?.body === "string" ? init.body : "{}");
+    expect(sent).toMatchObject({ claimKey: stored });
     expect(refresh).toHaveBeenCalled();
   });
 });

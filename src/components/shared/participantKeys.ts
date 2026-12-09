@@ -35,6 +35,23 @@ export function readContacts(matchId: string): string | null {
   }
 }
 
+/** A fresh 32-character base64url credential from the browser's CSPRNG. */
+export function newClaimKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_");
+}
+
+/** The claim key this browser generated for a match, if any. */
+export function readClaimKey(matchId: string): string | null {
+  try {
+    return localStorage.getItem(claimKey(matchId));
+  } catch {
+    return null;
+  }
+}
+
 /** Store the case key returned when this browser filed a report. */
 export function rememberCaseKey(reportId: string, key: string): void {
   store(() => localStorage, caseKey(reportId), key);

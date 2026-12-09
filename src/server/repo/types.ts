@@ -16,6 +16,16 @@ export const BOARD_LIMIT = 200;
  */
 export type MatchChange = (current: Match) => Match | null;
 
+/** A match together with the two reports it links. */
+export interface Decision {
+  match: Match;
+  lost: Report;
+  found: Report;
+}
+
+/** A guarded change to a match and both its reports; null leaves all three untouched. */
+export type DecisionChange = (current: Decision) => Decision | null;
+
 /** A guarded change to one report; null leaves it untouched. */
 export type ReportChange = (current: Report) => Report | null;
 
@@ -42,6 +52,11 @@ export interface Repository {
   saveMatch(match: Match): Promise<void>;
   /** Apply a guarded change atomically (a transaction). Returns the committed match or null. */
   updateMatch(id: string, change: MatchChange): Promise<Match | null>;
+  /**
+   * Read a match and both its reports, then commit the change to all three in ONE
+   * transaction: a verification decision and the item reservations succeed or fail together.
+   */
+  decideMatch(id: string, change: DecisionChange): Promise<Decision | null>;
   deleteMatch(id: string): Promise<void>;
   saveRun(run: AgentRun): Promise<void>;
   runsForReport(reportId: string): Promise<AgentRun[]>;

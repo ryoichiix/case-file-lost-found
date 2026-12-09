@@ -1,9 +1,9 @@
 import { advance, canAdvance, reopen, suggestHandover } from "@/lib/recovery";
 import type { CaseStatus, Handover, Match, Report } from "@/lib/types";
 import type { FinalVerdict } from "@/lib/verification/grade";
-import { hashKey, keyMatches, newAccessKey } from "@/server/access";
+import { hashKey, keyMatches } from "@/server/access";
 import { gradeAnswers } from "@/server/agents/interrogator";
-import type { MatchChange, ReportChange, Repository } from "@/server/repo/types";
+import type { DecisionChange, MatchChange, Repository } from "@/server/repo/types";
 
 type ServiceResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
@@ -46,7 +46,13 @@ async function notifyBoth(
 /** Use up one attempt, only while the match is still awaiting verification. */
 const reserveAttempt: MatchChange = (m) =>
   m.status === "verifying" && m.attemptsUsed < m.maxAttempts
-    ? { ...m, attemptsUsed: m.attemptsUsed + 1 }
+    ? {
+        ...m,
+        // Matches stored before graded attempts were tracked had no answers in flight
+        // between requests, so every attempt used so far has already been graded.
+        attemptsGraded: m.attemptsGraded ?? m.attemptsUsed,
+        attemptsUsed: m.attemptsUsed + 1,
+      }
     : null;
 
 /**
@@ -88,29 +94,28 @@ const ALREADY_CLAIMED: FinalVerdict = {
   feedback: "This item has already been handed over to a verified owner.",
 };
 
-const claimFor =
-  (matchId: string): ReportChange =>
-  (r) =>
-    (r.claimedBy ?? matchId) === matchId ? { ...r, claimedBy: matchId } : null;
-
-const releaseFor =
-  (matchId: string): ReportChange =>
-  (r) =>
-    r.claimedBy === matchId ? { ...r, claimedBy: null } : null;
-
 /**
- * Atomically reserve both reports for this match: one physical item gets one handover.
- * Fails (and undoes a half-claim) if a competing match already won either report.
+ * The whole verification decision as one atomic change over the match and both reports:
+ * a passing answer wins only if neither report is already reserved by another match, and
+ * the win reserves both. A duplicate or late answer on a decided match changes nothing.
  */
-async function claimItem(repo: Repository, match: Match): Promise<boolean> {
-  if (!(await repo.updateReport(match.foundId, claimFor(match.id)))) return false;
-  if (await repo.updateReport(match.lostId, claimFor(match.id))) return true;
-  await repo.updateReport(match.foundId, releaseFor(match.id));
-  return false;
-}
-
-async function releaseItem(repo: Repository, match: Match): Promise<void> {
-  for (const id of [match.lostId, match.foundId]) await repo.updateReport(id, releaseFor(match.id));
+function decide(
+  verdict: FinalVerdict,
+  handover: Handover | null,
+  claimKeyHash: string,
+): DecisionChange {
+  return ({ match, lost, found }) => {
+    const taken = [lost, found].some((r) => (r.claimedBy ?? match.id) !== match.id);
+    const effective = verdict.passed && taken ? ALREADY_CLAIMED : verdict;
+    const next = applyVerdict(effective, handover, claimKeyHash)(match);
+    if (!next) return null;
+    if (next.status !== "handover-arranged") return { match: next, lost, found };
+    return {
+      match: next,
+      lost: { ...lost, claimedBy: next.id },
+      found: { ...found, claimedBy: next.id },
+    };
+  };
 }
 
 /** Close the case, only from the handover-arranged state. */
@@ -184,16 +189,14 @@ async function gradeAndCommit(
   repo: Repository,
   { match, found }: { match: Match; found: Report },
   answers: string[],
-): Promise<{ committed: Match | null; claimKey: string | null }> {
-  const graded = await gradeAnswers(match.questions, answers, found.hiddenDetails);
-  const claimed = graded.passed && (await claimItem(repo, match));
-  const verdict = graded.passed && !claimed ? ALREADY_CLAIMED : graded;
-  const claimKey = newAccessKey();
-  const change = applyVerdict(verdict, suggestHandover(found, new Date()), hashKey(claimKey));
-  const committed = await repo.updateMatch(match.id, change);
-  const won = verdict.passed && committed?.status === "handover-arranged";
-  if (claimed && !won) await releaseItem(repo, match);
-  return { committed, claimKey: won ? claimKey : null };
+  claimKey: string,
+): Promise<{ committed: Match | null; won: boolean }> {
+  const verdict = await gradeAnswers(match.questions, answers, found.hiddenDetails);
+  const change = decide(verdict, suggestHandover(found, new Date()), hashKey(claimKey));
+  const committed = (await repo.decideMatch(match.id, change))?.match ?? null;
+  const won =
+    committed?.status === "handover-arranged" && keyMatches(claimKey, committed.claimKeyHash);
+  return { committed, won };
 }
 
 /**
@@ -204,18 +207,35 @@ async function gradeAndCommit(
 export async function submitAnswers(
   repo: Repository,
   matchId: string,
-  answers: string[],
+  { answers, claimKey }: { answers: string[]; claimKey: string },
 ): Promise<ServiceResult<AnswerOutcome>> {
   const loaded = await loadForGrading(repo, matchId);
   if (!loaded.ok) return loaded;
   const { match } = loaded.value;
   if (answers.length !== match.questions.length) return fail(400, "Answer every question once.");
   if (!(await repo.updateMatch(matchId, reserveAttempt))) return fail(429, "No attempts left.");
-  const { committed, claimKey } = await gradeAndCommit(repo, loaded.value, answers);
+  const { committed, won } = await gradeAndCommit(repo, loaded.value, answers, claimKey);
   await announce(repo, committed);
   // If another request decided the match first, report that stored decision as it is.
   const current = committed ?? (await repo.getMatch(matchId)) ?? match;
-  return { ok: true, value: { match: current, claimKey } };
+  return { ok: true, value: { match: current, claimKey: won ? claimKey : null } };
+}
+
+/**
+ * Recover a successful verification after an interrupted response or a partial write.
+ * The claimant proves themselves with the claim key their own browser generated (only
+ * its hash is stored); the idempotent side effects are completed and the result returned.
+ */
+export async function recoverClaim(
+  repo: Repository,
+  matchId: string,
+  claimKey: string,
+): Promise<ServiceResult<Match>> {
+  const match = await repo.getMatch(matchId);
+  if (!match) return fail(404, "Match not found.");
+  if (!keyMatches(claimKey, match.claimKeyHash)) return fail(403, "This claim key does not match.");
+  if (match.status === "handover-arranged") await onVerified(repo, match);
+  return { ok: true, value: match };
 }
 
 /** A caller is a participant if a key matches the owner's, the finder's or the claimant's. */

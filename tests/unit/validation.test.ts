@@ -43,9 +43,14 @@ describe("reportInputSchema", () => {
 
 describe("other schemas", () => {
   it("validates answers, ids and model output", () => {
-    expect(answersInputSchema.safeParse({ answers: ["a"] }).success).toBe(true);
-    expect(answersInputSchema.safeParse({ answers: [] }).success).toBe(false);
-    expect(answersInputSchema.safeParse({ answers: ["x".repeat(201)] }).success).toBe(false);
+    const claimKey = "k".repeat(32);
+    expect(answersInputSchema.safeParse({ answers: ["a"], claimKey }).success).toBe(true);
+    expect(answersInputSchema.safeParse({ answers: ["a"] }).success).toBe(false);
+    expect(answersInputSchema.safeParse({ answers: ["a"], claimKey: "short" }).success).toBe(false);
+    expect(answersInputSchema.safeParse({ answers: [], claimKey }).success).toBe(false);
+    expect(answersInputSchema.safeParse({ answers: ["x".repeat(201)], claimKey }).success).toBe(
+      false,
+    );
     expect(idSchema.safeParse("case-f-watch").success).toBe(true);
     expect(idSchema.safeParse("../etc/passwd").success).toBe(false);
     expect(intakeOutputSchema.safeParse({ category: "spaceship" }).success).toBe(false);

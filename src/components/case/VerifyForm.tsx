@@ -4,7 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import { isContacts, isRecord, stringField } from "@/lib/guards";
 import { LIMITS } from "@/lib/limits";
-import { rememberClaimKey, rememberContacts } from "@/components/shared/participantKeys";
+import {
+  newClaimKey,
+  readClaimKey,
+  rememberClaimKey,
+  rememberContacts,
+} from "@/components/shared/participantKeys";
 
 interface Props {
   matchId: string;
@@ -14,16 +19,18 @@ interface Props {
 
 /** Submit answers; keep released contacts in this session. Returns the message to announce. */
 async function sendAnswers(matchId: string, answers: string[]): Promise<string> {
+  // The claim key is created and stored BEFORE the request, so an interrupted response
+  // can still be recovered later from this browser.
+  const claimKey = readClaimKey(matchId) ?? newClaimKey();
+  rememberClaimKey(matchId, claimKey);
   const res = await fetch(`/api/matches/${matchId}/answers`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ answers }),
+    body: JSON.stringify({ answers, claimKey }),
   });
   const body: unknown = await res.json();
   const contacts = isRecord(body) ? body.contacts : null;
   if (isContacts(contacts)) rememberContacts(matchId, contacts);
-  const claimKey = stringField(body, "claimKey");
-  if (claimKey) rememberClaimKey(matchId, claimKey);
   const match = isRecord(body) ? body.match : null;
   return stringField(body, "error") ?? stringField(match, "lastFeedback") ?? "Answers recorded.";
 }
